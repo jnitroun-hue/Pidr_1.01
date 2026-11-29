@@ -62,6 +62,10 @@ next-env.d.ts
 # книги Stake Engine (генератор scripts/slots-books.mjs)
 /library/
 
+# Golden Must math: jsonl и zst > 100 MB — только локально, в GitHub: npm run stake:publish / stake:compress
+stake-review/**/books_*.jsonl
+stake-review/**/books_*.jsonl.zst
+
 # локальные инструкции, скриншоты кабинета VK и иконки для модерации
 # остаются только на этом компьютере, в git и на Vercel не попадают
 /docs/

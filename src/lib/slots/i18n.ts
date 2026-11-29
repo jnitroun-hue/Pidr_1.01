@@ -50,7 +50,7 @@ const GAMES: Record<string, GameEn> = {
     mood: 'A 5×5 board. A curtain covers a whole reel, and the Mustache steps out of the gold to show his multiplier.',
     bonus: 'Golden Rain',
     rule: 'Three stars start the regular feature, with at most two curtains. Four start the top feature: one curtain at the start and no more than two on the board. Five, very rarely, start Hot Mod: two curtains at the start and no more than three. Before the spins, the curtain drop sets 6–15 free spins and a curtain floor from x2 to x50. Curtain multipliers add on a line, up to x10.',
-    top: 'The top buy opens on four stars. The curtain drop is the same. One curtain is waiting, a second lands rarely, and a third never will. The round cap is x15000.',
+    top: 'The top buy opens on four stars. The curtain drop is the same. One curtain is waiting, a second lands rarely, and a third never will. The round cap is x5000.',
     features: [
       '5×5 board, 25 lines. 10, J, Q, K and A are the common low symbols',
       '3 stars — regular feature, 4 — top, 5 — Hot Mod with two curtains',

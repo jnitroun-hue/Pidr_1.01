@@ -18,6 +18,7 @@ type Props = {
   winHot: boolean;
   allowBuy?: boolean;
   allowAuto?: boolean;
+  replay?: boolean;
   onBuy: () => void;
   onToggleLines: () => void;
   onSpin: () => void;
@@ -89,8 +90,8 @@ export default function GameConsole(props: Props) {
             <b>{props.spinning ? '…' : spinWord(lang, props.gameId, theme.spin)}</b>
             <small>{props.stakeLabel}</small>
           </button>
-          <div className={styles.stake}>
-            <button type="button" disabled={props.locked} onClick={() => props.onBet(1)} aria-label={lang === 'en' ? 'Increase bet' : 'Больше'}>+</button>
+          <div className={styles.stake} style={props.replay ? { visibility: 'hidden' } : undefined}>
+            <button type="button" disabled={props.locked || props.replay} onClick={() => props.onBet(1)} aria-label={lang === 'en' ? 'Increase bet' : 'Больше'}>+</button>
             <button type="button" className={styles.stakeValue} disabled={props.locked} onClick={props.onOpenBets} aria-label={lang === 'en' ? 'Choose bet' : 'Выбрать ставку'}>
               <b>{props.stakeLabel}</b>
               <small>{copy.stakeHint}</small>
@@ -109,7 +110,7 @@ export default function GameConsole(props: Props) {
           </div>
         </div>
         <div className={styles.tools}>
-          <button type="button" className={props.ante ? styles.on : ''} disabled={props.locked} aria-pressed={props.ante} onClick={props.onAnte}>
+          <button type="button" className={props.ante ? styles.on : ''} disabled={props.locked || props.replay} aria-pressed={props.ante} onClick={props.onAnte} style={props.replay ? { visibility: 'hidden' } : undefined}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.4H21l-5.4 4 2.1 6.6L12 16.8 6.3 20l2.1-6.6L3 9.4h6.8z" /></svg>
             <b>{copy.ante}</b>
             <small>{props.ante ? copy.anteOn : copy.anteOff}</small>

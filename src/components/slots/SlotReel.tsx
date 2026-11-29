@@ -194,9 +194,10 @@ export default function SlotReel({
           const landWild = kind === 'rest' && !rolling && (wildIds.includes(id) || multiplier != null);
           const settled = kind === 'rest';
           const symbol = findSymbol(symbols, id);
-          const slowArrive = settled && Boolean(arrive?.[row]);
-          const fell = settled && (shift?.[row] ?? 0) > 0;
-          const bombIn = gameId === 'mad-dj' && id === 'bomb' && mark === 'bomb' && !popping?.[row] && !rolling;
+          const bombFace = gameId === 'mad-dj' && id === 'bomb' && !popping?.[row];
+          const bombIn = bombFace && mark === 'bomb' && !rolling;
+          const slowArrive = settled && Boolean(arrive?.[row]) && !bombIn;
+          const fell = settled && (shift?.[row] ?? 0) > 0 && !bombIn;
           const bombNear = gameId === 'mad-dj' && mark === 'bomb' && id !== 'bomb' && !popping?.[row] && !rolling;
           const wayOn = gameId === 'mad-dj' && mark === 'way' && !popping?.[row] && !rolling;
           const wayArrow = wayOn && (id === 'way-left' || id === 'way-right');
@@ -213,11 +214,12 @@ export default function SlotReel({
             mark ? MARK_CLASS[mark] : '',
             isLocked ? styles.cellLocked : '',
             respinning ? styles.cellRespin : '',
-            settled && fresh?.[row] && !slowArrive ? styles.cellFresh : '',
+            settled && fresh?.[row] && !slowArrive && !bombIn ? styles.cellFresh : '',
             slowArrive ? styles.cellArrive : '',
             fell ? styles.cellFall : '',
             kind === 'rest' && popping?.[row] ? (gameId === 'mad-dj' ? styles.cellBurst : styles.cellPop) : '',
             kind === 'rest' && popping?.[row] && id === 'bomb' ? styles.cellBombBurst : '',
+            bombFace ? styles.cellBombHold : '',
             bombIn ? styles.cellBombIn : '',
             bombNear ? styles.cellBombNear : '',
             wayOn ? styles.wayCut : '',
@@ -230,6 +232,7 @@ export default function SlotReel({
             <div
               key={`${kind}-${reelIndex}-${row}-${id}`}
               className={classes}
+              data-bomb-target={bombIn ? `${reelIndex}-${row}` : undefined}
               style={{
                 ['--row' as string]: row,
                 ['--reel' as string]: reelIndex,
@@ -241,7 +244,6 @@ export default function SlotReel({
               }}
             >
               {kind === 'cell' ? <span className={styles.cellDropFace}>{face(id, value, mark)}</span> : face(id, value, mark)}
-              {bombIn ? <img className={styles.bombProjectile} src={slotArt(gameId, 'bomb')} alt="" draggable={false} /> : null}
               {wayArrow ? <i className={`${styles.wayBlade} ${id === 'way-left' ? styles.wayBladeLeft : ''}`} /> : null}
               {mark === 'drop' ? <i className={styles.dropBeat} /> : null}
               {mark === 'burn' ? <i className={styles.burnFlame} /> : null}

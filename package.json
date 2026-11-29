@@ -7,6 +7,9 @@
     "build": "next build",
     "check": "tsc --noEmit",
     "slots:audit": "npx --yes tsx scripts/slots-audit.ts",
+    "stake:publish": "npx --yes tsx scripts/stake-publish.ts golden-must 100000",
+    "stake:compress": "npx --yes tsx scripts/stake-compress.ts golden-must",
+    "stake:samples": "npx --yes tsx scripts/stake-samples.ts golden-must",
     "build:verify": "npm run check && npm run build",
     "start": "next start",
     "lint": "next lint"

@@ -27,7 +27,7 @@ import {
 } from '@/lib/slots/engine';
 import type { SlotEvent } from '@/lib/slots/characters';
 import { bonusTitle, playerNote, translateRibbon } from '@/lib/slots/i18n';
-import { cabinetCopy, useSlotLocale, type SlotLang } from '@/lib/slots/locale';
+import { cabinetCopy, setSlotSocial, useSlotLocale, type SlotLang } from '@/lib/slots/locale';
 import {
   isMustSoundOn,
   playMustBig,
@@ -42,6 +42,17 @@ import {
   unlockMustSound,
 } from '@/lib/slots/mustSound';
 import { anteCharge, GRAVITY_STEP_MS, isReelHeld, openOrder, openPriorExtra, reelSpinMs, SLOW_DUMP_MS, slowCellTiming, type ReelSpeed } from '@/lib/slots/speed';
+import { roundFromBook } from '@/lib/slots/book';
+import {
+  formatStake,
+  readStakeLaunch,
+  stakeAuthenticate,
+  stakeEndRound,
+  stakePlay,
+  stakeReplay,
+  type StakeRound,
+} from '@/lib/slots/stakeClient';
+import BombThrow, { bombCascadeDelay, bombThrowTiming } from '@/components/slots/BombThrow';
 import GameConsole from '@/components/slots/GameConsole';
 import SlotReel from '@/components/slots/SlotReel';
 import BigWin from '@/components/slots/BigWin';
@@ -273,16 +284,29 @@ function FlagUk() {
 function PlayInner() {
   const router = useRouter();
   const params = useSearchParams();
-  const { lang, toggle } = useSlotLocale();
-  const copy = cabinetCopy(lang, false);
+  const { lang, social, toggle } = useSlotLocale();
+  const copy = cabinetCopy(lang, social);
   const [soundOn, setSoundOn] = useState(true);
   const game = getSlotGame(params.get('game') || '') ?? getSlotGame('golden-must')!;
   const voiced = game.id === 'golden-must' || game.id === 'green-arrow' || game.id === 'mad-dj';
   const modeParam = params.get('mode');
   const mode: Mode = modeParam === 'coins' || modeParam === 'gram' ? modeParam : 'demo';
+  const query = params.toString();
+  const launch = useMemo(() => readStakeLaunch(new URLSearchParams(query)), [query]);
+  const stakeOn = launch.kind !== 'local';
   const allowAuto = params.get('autoplay') !== '0';
   const allowBuy = params.get('buy') !== '0';
   const [betIndex, setBetIndex] = useState(Math.max(0, COIN_BETS.indexOf(50)));
+  const [stakeLevels, setStakeLevels] = useState<number[] | null>(null);
+  const [stakeCurrency, setStakeCurrency] = useState('USD');
+  const [stakeBalance, setStakeBalance] = useState<number | null>(null);
+  const [stakeReady, setStakeReady] = useState(launch.kind === 'local');
+  const [stakeError, setStakeError] = useState(launch.kind === 'error' ? launch.message : '');
+  const [stakeAuto, setStakeAuto] = useState(true);
+  const [stakeBuy, setStakeBuy] = useState(true);
+  const stakeRef = useRef<{ rgsUrl: string; sessionID: string; currency: string } | null>(null);
+  const replayRef = useRef<StakeRound | null>(null);
+  const resumed = useRef(false);
   const [betOpen, setBetOpen] = useState(false);
   const [pickTotal, setPickTotal] = useState(0);
   const [demoChips, setDemoChips] = useState(DEMO_START_CHIPS);
@@ -319,7 +343,7 @@ function PlayInner() {
   const spinningRef = useRef(false);
   const spinRef = useRef<() => Promise<boolean>>(async () => false);
 
-  const bets = mode === 'gram' ? GRAM_UNIT_BETS : COIN_BETS;
+  const bets = stakeLevels ?? (mode === 'gram' ? GRAM_UNIT_BETS : COIN_BETS);
   const bet = bets[Math.min(betIndex, bets.length - 1)];
   const charge = ante ? anteCharge(bet) : bet;
   const balance = mode === 'demo' ? demoChips : mode === 'coins' ? coins : gramUnits;
@@ -436,6 +460,43 @@ function PlayInner() {
     return () => stopMustAudio();
   }, [game.id]);
 
+  useEffect(() => {
+    if (launch.kind === 'local') return;
+    if (launch.kind === 'error') return;
+    let cancel = false;
+    const run = async () => {
+      try {
+        if (launch.kind === 'replay') {
+          const round = await stakeReplay(launch);
+          if (cancel) return;
+          replayRef.current = round;
+          setStakeCurrency('USD');
+          setStakeReady(true);
+          return;
+        }
+        const config = await stakeAuthenticate(launch);
+        if (cancel) return;
+        stakeRef.current = { rgsUrl: launch.rgsUrl, sessionID: launch.sessionID, currency: config.currency };
+        setStakeLevels(config.betLevels);
+        setStakeCurrency(config.currency);
+        setStakeBalance(config.balance);
+        setStakeAuto(config.allowAuto);
+        setStakeBuy(config.allowBuy);
+        if (config.social) setSlotSocial(true);
+        const index = config.betLevels.findIndex((level) => level === config.defaultBet);
+        if (index >= 0) setBetIndex(index);
+        if (config.resume && config.resume.events.length) {
+          replayRef.current = config.resume;
+        }
+        setStakeReady(true);
+      } catch (err) {
+        if (!cancel) setStakeError(err instanceof Error ? err.message : 'The game server rejected the session.');
+      }
+    };
+    void run();
+    return () => { cancel = true; };
+  }, [launch]);
+
   function beginRoll() {
     if (voiced) playMustSpin();
   }
@@ -507,7 +568,11 @@ function PlayInner() {
     setRibbon(next.label ?? '');
     if (next.win > 0) setWinSoFar((value) => value + next.win);
     if (next.label?.startsWith('Фея')) await showCast(events.find((event) => event.actor === 'fairy'));
-    if (dj && next.label === 'Бомба') await wait(980);
+    if (dj && next.label === 'Бомба') {
+      const timing = bombThrowTiming(live.current.speed);
+      const count = next.grid.reduce((sum, reel) => sum + reel.filter((id) => id === 'bomb').length, 0);
+      await wait(timing.holdMs + Math.max(0, count - 1) * timing.gapMs + bombCascadeDelay(motion?.shifts));
+    }
     if (dj && next.label === 'Ways') await wait(920);
     if (dj && next.label === 'Пластинка') await wait(1700);
     if (motion?.tumbled.some(Boolean)) {
@@ -545,7 +610,9 @@ function PlayInner() {
     }
     const lead = events.find((event) => event.actor !== 'fairy');
     if (lead) await showCast(lead);
-    const featureHold = head.label === 'Пластинка' ? 1700 : head.label === 'Ways' ? 920 : head.label === 'Бомба' ? 980 : 0;
+    const bombTiming = bombThrowTiming(live.current.speed);
+    const bombCount = head.grid.reduce((sum, reel) => sum + reel.filter((id) => id === 'bomb').length, 0);
+    const featureHold = head.label === 'Пластинка' ? 1700 : head.label === 'Ways' ? 920 : head.label === 'Бомба' ? bombTiming.holdMs + Math.max(0, bombCount - 1) * bombTiming.gapMs : 0;
     await wait(Math.max(head.win > 0 || boards.length > 1 ? timing.showWin : timing.idle, featureHold));
     for (let index = 1; index < boards.length; index += 1) {
       const board = boards[index];
@@ -579,6 +646,24 @@ function PlayInner() {
     }
     return settledBalance.current ?? undefined;
   }
+
+  const presentRef = useRef(present);
+  presentRef.current = present;
+
+  useEffect(() => {
+    const round = replayRef.current;
+    if (!stakeReady || !round?.events.length || resumed.current) return;
+    resumed.current = true;
+    const baseBet = round.baseBet > 0 ? round.baseBet : live.current.bet;
+    void presentRef.current(roundFromBook(game, round.events, baseBet)).then(async () => {
+      const link = stakeRef.current;
+      if (round.active && round.payoutMultiplier > 0 && link) {
+        setStakeBalance(await stakeEndRound(link.rgsUrl, link.sessionID));
+      }
+    }).catch((err) => {
+      setStakeError(err instanceof Error ? err.message : 'The round did not finish.');
+    });
+  }, [stakeReady, game]);
 
   async function playBonus(next: RoundResult, bonus: BonusPlay) {
     setFeature(bonus);
@@ -679,6 +764,28 @@ function PlayInner() {
     setPhase(null);
     setSpinning(true);
     try {
+      const saved = replayRef.current;
+      if (launch.kind === 'replay' && saved) {
+        await present(roundFromBook(snap.game, saved.events, saved.baseBet || snap.bet));
+        return true;
+      }
+      const link = stakeRef.current;
+      if (link) {
+        if (stakeBalance != null && stakeBalance < snap.charge) throw new Error(lang === 'en' ? 'Not enough balance' : 'Не хватает баланса');
+        const played = await stakePlay({
+          rgsUrl: link.rgsUrl,
+          sessionID: link.sessionID,
+          amount: snap.bet,
+          mode: snap.ante ? 'ante' : 'base',
+          currency: link.currency,
+        });
+        setStakeBalance(played.balance);
+        const next = roundFromBook(snap.game, played.round.events, snap.bet);
+        next.totalWin = (played.round.payoutMultiplier / 100) * snap.bet;
+        await present(next);
+        if (played.round.payoutMultiplier > 0) setStakeBalance(await stakeEndRound(link.rgsUrl, link.sessionID));
+        return true;
+      }
       if (snap.mode === 'demo') {
         if (snap.demoChips < snap.charge) throw new Error('Не хватает демо-фишек');
         const next = spinSlot(snap.game, snap.bet, snap.ante);
@@ -701,7 +808,7 @@ function PlayInner() {
       const setter = snap.mode === 'coins' ? setCoins : setGramUnits;
       setter(Number(data.balance));
       await present(next);
-      setter(await closeRound(spinId));
+      if (next.totalWin > 0) setter(await closeRound(spinId));
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка спина');
@@ -724,6 +831,23 @@ function PlayInner() {
     setPhase(null);
     setSpinning(true);
     try {
+      const link = stakeRef.current;
+      if (link) {
+        if (stakeBalance != null && stakeBalance < cost) throw new Error(lang === 'en' ? 'Not enough balance' : 'Не хватает баланса');
+        const played = await stakePlay({
+          rgsUrl: link.rgsUrl,
+          sessionID: link.sessionID,
+          amount: snap.bet,
+          mode: tier === 'top' ? 'buy-top' : 'buy-regular',
+          currency: link.currency,
+        });
+        setStakeBalance(played.balance);
+        const next = roundFromBook(snap.game, played.round.events, snap.bet);
+        next.totalWin = (played.round.payoutMultiplier / 100) * snap.bet;
+        await present(next);
+        if (played.round.payoutMultiplier > 0) setStakeBalance(await stakeEndRound(link.rgsUrl, link.sessionID));
+        return;
+      }
       if (snap.mode === 'demo') {
         if (snap.demoChips < cost) throw new Error('Не хватает демо-фишек на покупку бонуса');
         const next = buyBonus(snap.game, snap.bet, tier);
@@ -746,7 +870,7 @@ function PlayInner() {
       const setter = snap.mode === 'coins' ? setCoins : setGramUnits;
       setter(Number(data.balance));
       await present(next);
-      setter(await closeRound(spinId));
+      if (next.totalWin > 0) setter(await closeRound(spinId));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка покупки');
     } finally {
@@ -789,9 +913,11 @@ function PlayInner() {
   /* Вывод                                                               */
   /* ------------------------------------------------------------------ */
 
-  const money = (value: number) => mode === 'gram' ? `${formatGramUnits(value)} GRAM` : String(value);
-  const stakeLabel = mode === 'gram' ? formatGramUnits(charge) : String(charge);
-  const balanceLabel = mode === 'gram' ? `${formatGramUnits(balance || 0)} GRAM` : `${balance ?? '…'}`;
+  const money = (value: number) => stakeOn ? formatStake(value, stakeCurrency) : mode === 'gram' ? `${formatGramUnits(value)} GRAM` : String(value);
+  const stakeLabel = stakeOn ? formatStake(charge, stakeCurrency) : mode === 'gram' ? formatGramUnits(charge) : String(charge);
+  const balanceLabel = stakeOn
+    ? (stakeBalance == null ? '…' : formatStake(stakeBalance, stakeCurrency))
+    : mode === 'gram' ? `${formatGramUnits(balance || 0)} GRAM` : `${balance ?? '…'}`;
   function cycleSpeed() {
     setSpeed((value) => (value === 'slow' ? 'mid' : value === 'mid' ? 'fast' : 'slow'));
   }
@@ -830,6 +956,23 @@ function PlayInner() {
   const actToken = cue && cue.pose !== 'present'
     ? `${cue.pose}:${board.label ?? ''}:${cast?.title ?? ''}:${counter?.step ?? 0}:${board.marks?.length ?? 0}`
     : 'idle';
+  const bombCells = game.id === 'mad-dj' && !rolling
+    ? (board.marks ?? []).filter((mark) => mark.kind === 'bomb' && board.grid[mark.reel]?.[mark.row] === 'bomb')
+    : [];
+  const hurl = bombThrowTiming(speed);
+  const bombDelay = bombCascadeDelay(shown?.shift);
+  const bombToken = bombCells.map((cell) => `${cell.reel}-${cell.row}`).join('.');
+  const replay = launch.kind === 'replay';
+
+  if (stakeError || (stakeOn && !stakeReady)) {
+    return (
+      <main className={styles.stage} style={{ display: 'grid', placeItems: 'center', padding: 24 }}>
+        <p style={{ maxWidth: 420, textAlign: 'center', fontWeight: 800 }}>
+          {stakeError || (lang === 'en' ? 'Connecting to the game server…' : 'Подключение к серверу игры…')}
+        </p>
+      </main>
+    );
+  }
 
   return (
     <main
@@ -881,9 +1024,14 @@ function PlayInner() {
         </div>
       )}
 
-      <section className={styles.board} style={{ ['--reels' as string]: String(game.reels), ['--rows' as string]: String(game.rows) }}>
+      <section className={styles.board} data-bomb-stage="" style={{ ['--reels' as string]: String(game.reels), ['--rows' as string]: String(game.rows) }}>
         {game.id === 'mad-dj' ? (
-          <div className={styles.deckHero} data-act={cue?.pose === 'throw' ? 'throw' : cue?.pose === 'slash' ? 'slash' : cue?.pose === 'scratch' ? 'scratch' : phase === 'intro' ? 'bonus' : undefined} aria-hidden>
+          <div
+            className={styles.deckHero}
+            data-act={cue?.pose === 'throw' ? 'throw' : cue?.pose === 'slash' ? 'slash' : cue?.pose === 'scratch' ? 'scratch' : phase === 'intro' ? 'bonus' : undefined}
+            style={{ ['--hurl-ms' as string]: `${hurl.hurlMs}ms`, ['--hurl-delay' as string]: `${bombDelay}ms` }}
+            aria-hidden
+          >
             <div className={styles.deckIdle}>
               <img src="/img/slots/hero-dj-fader-a.png?v=4" alt="" draggable={false} />
               <i className={styles.deckEye} style={{ left: '42.7%', top: '21.1%' }} />
@@ -898,6 +1046,10 @@ function PlayInner() {
               <img src="/img/slots/hero-dj-throw.png?v=4" alt="" draggable={false} />
               <i className={styles.deckEye} style={{ left: '36.1%', top: '22.7%' }} />
               <i className={styles.deckEye} style={{ left: '45.1%', top: '19.5%' }} />
+            </div>
+            <div className={styles.deckWind}>
+              <img src="/img/slots/hero-dj-raise.png?v=1" alt="" draggable={false} />
+              <i className={styles.throwHand} data-throw-hand="" />
             </div>
           </div>
         ) : heroSrc ? (
@@ -981,6 +1133,16 @@ function PlayInner() {
             ) : null}
           </div>
         </div>
+        {bombCells.length ? (
+          <BombThrow
+            cells={bombCells}
+            token={bombToken}
+            art="/img/slots/sym-bomb-dj.jpg?v=5"
+            launchMs={hurl.launchMs + bombDelay}
+            gapMs={hurl.gapMs}
+            fast={speed === 'fast'}
+          />
+        ) : null}
       </section>
 
       <GameConsole
@@ -995,8 +1157,9 @@ function PlayInner() {
         balanceLabel={balanceLabel}
         winLabel={winSoFar > 0 ? money(winSoFar) : '—'}
         winHot={winSoFar > 0}
-        allowBuy={allowBuy}
-        allowAuto={allowAuto}
+        allowBuy={replay ? false : (stakeOn ? stakeBuy : allowBuy)}
+        allowAuto={replay ? false : (stakeOn ? stakeAuto : allowAuto)}
+        replay={replay}
         onBuy={() => { if (allowBuy) setBuyMenu(true); }}
         onToggleLines={() => setShowLines((value) => !value)}
         onSpin={() => void spin()}

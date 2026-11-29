@@ -17,6 +17,7 @@ import {
 import { slotArt, slotHero } from '@/lib/slots/art';
 import { bonusRule, bonusTitle, bonusTop, featureLines, gameMood, symbolLabel, volatilityLabel } from '@/lib/slots/i18n';
 import { useSlotLocale } from '@/lib/slots/locale';
+import { PUBLISHED } from '@/lib/slots/published';
 import styles from './SlotInfo.module.css';
 
 type Props = { game: SlotGame; bet: number; gram: boolean; onClose: () => void };
@@ -292,14 +293,30 @@ export default function SlotInfo({ game, bet, gram, onClose }: Props) {
               </div>
             </div>
             <p>{bonusTop(game, lang)}</p>
+            {PUBLISHED[game.id]?.length ? (
+              <div className={styles.buys}>
+                {PUBLISHED[game.id]!.map((mode) => (
+                  <div key={mode.name}>
+                    <strong>{mode.name}</strong>
+                    <span>{en ? `cost ${mode.cost}×` : `цена ${mode.cost}×`}</span>
+                    <b>{(mode.rtp * 100).toFixed(2)}% · x{mode.maxWinX}</b>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            <p className={styles.note}>
+              {en
+                ? 'If the connection drops, reload the game to finish the round. The paid win is the amount from the game server.'
+                : 'Если связь оборвалась, обновите игру: раунд доиграется. Выплата — сумма с сервера игры.'}
+            </p>
             <p className={styles.note}>
               {game.id === 'mad-dj'
                 ? (en
                   ? `Ante is 1.5× the stake. The feature costs 100×, the super feature 500×. One round stops at x${game.maxWinMultiplier}.`
                   : `Анте — 1.5 ставки. Бонус стоит 100 ставок, супер-бонус — 500. Раунд останавливается на x${game.maxWinMultiplier}.`)
                 : (en
-                  ? `A paid round is drawn on the server. The stake leaves the balance when the round starts, and the win is credited after the reels finish. Demo stays in the browser. Ante costs 1.5×, bonus buy 100×, super buy 500×. The cap is x${game.maxWinMultiplier}. Stake needs a separate book and lookup table for base, ante, buy and super buy, each inside the published RTP band.`
-                  : `Платный раунд считается на сервере. Ставка списывается в момент пуска, выигрыш зачисляется после ролика. Демо остаётся в браузере. Анте стоит 1.5 ставки, покупка бонуса — 100, супер-покупка — 500. Потолок раунда — x${game.maxWinMultiplier}. Для Stake у базы, анте, покупки и супер-покупки отдельные книга и таблица весов, и каждый режим должен попасть в заявленную полосу RTP.`)}
+                  ? `A paid round is drawn on the server. The stake leaves the balance when the round starts, and the win is credited after the reels finish. Demo stays in the browser. Ante costs 1.5×, bonus buy 100×, super buy 500×. The cap is x${game.maxWinMultiplier}.`
+                  : `Платный раунд считается на сервере. Ставка списывается в момент пуска, выигрыш зачисляется после ролика. Демо остаётся в браузере. Анте стоит 1.5 ставки, покупка бонуса — 100, супер-покупка — 500. Потолок раунда — x${game.maxWinMultiplier}.`)}
             </p>
           </>
         )}

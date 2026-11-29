@@ -623,7 +623,8 @@
 
 .deckIdle,
 .deckSlide,
-.deckThrow {
+.deckThrow,
+.deckWind {
   position: absolute;
   left: 0;
   right: 0;
@@ -634,11 +635,13 @@
 
 .deckIdle,
 .deckSlide,
-.deckThrow { aspect-ratio: 3 / 4; }
+.deckThrow,
+.deckWind { aspect-ratio: 3 / 4; }
 
 .deckIdle img,
 .deckSlide img,
-.deckThrow img {
+.deckThrow img,
+.deckWind img {
   display: block;
   width: 100%;
   height: auto;
@@ -676,7 +679,6 @@
   opacity: 0;
 }
 
-.deckHero[data-act='throw'] .deckIdle,
 .deckHero[data-act='throw'] .deckSlide,
 .deckHero[data-act='slash'] .deckIdle,
 .deckHero[data-act='slash'] .deckSlide,
@@ -688,9 +690,26 @@
   opacity: 0;
 }
 
-.deckHero[data-act='throw'] .deckThrow {
-  opacity: 1;
-  animation: deckThrowOnce 0.72s cubic-bezier(0.16, 0.7, 0.2, 1) both;
+.deckWind {
+  opacity: 0;
+}
+
+.deckHero[data-act='throw'] .deckIdle {
+  animation: deckCock var(--hurl-ms, 1040ms) linear var(--hurl-delay, 0ms) both;
+}
+
+.deckHero[data-act='throw'] .deckWind {
+  animation: deckHurl var(--hurl-ms, 1040ms) linear var(--hurl-delay, 0ms) both;
+}
+
+.throwHand {
+  position: absolute;
+  left: 68%;
+  top: 7%;
+  z-index: 3;
+  width: 14%;
+  height: 12%;
+  pointer-events: none;
 }
 
 .deckHero[data-act='slash'] .deckThrow {
@@ -733,11 +752,18 @@
   50% { opacity: 1; transform: translateX(6%) rotate(4deg); }
 }
 
-@keyframes deckThrowOnce {
-  0% { opacity: 1; transform: rotate(-12deg) translateX(-10%); }
-  32% { opacity: 1; transform: rotate(2deg) translateX(-2%); }
-  58% { opacity: 1; transform: rotate(16deg) translateX(16%) scale(1.04); }
-  100% { opacity: 1; transform: rotate(7deg) translateX(9%); }
+@keyframes deckCock {
+  0% { opacity: 1; transform: translateX(-3%); }
+  34% { opacity: 1; transform: translate(-9%, 2%) rotate(-12deg); }
+  52% { opacity: 0; transform: translate(2%, -4%) rotate(6deg); }
+  100% { opacity: 0; transform: translate(6%, 0); }
+}
+
+@keyframes deckHurl {
+  0%, 30% { opacity: 0; transform: rotate(-18deg) translate(-14%, 5%); }
+  46% { opacity: 1; transform: rotate(-4deg) translate(2%, -4%) scale(1.03); }
+  52% { opacity: 1; transform: rotate(14deg) translate(22%, -10%) scale(1.08); }
+  100% { opacity: 1; transform: rotate(3deg) translate(8%, 0) scale(1); }
 }
 
 @keyframes deckLift {
@@ -1539,8 +1565,10 @@
   animation: djBurst 860ms ease forwards;
 }
 
-.reelIdle .cellBombIn > img:not(.bombProjectile) {
-  animation: bombShow 140ms ease 760ms forwards;
+.reelIdle .cell.cellBombHold:not([data-landed]) img,
+.reelIdle .cell.cellBombIn:not([data-landed]) img {
+  opacity: 0;
+  animation: none;
 }
 
 .reelIdle .cellFall img {
@@ -1551,23 +1579,26 @@
   animation: gravityFall var(--fall-ms) cubic-bezier(0.42, 0.05, 0.55, 1) both;
 }
 
-.bombProjectile {
-  position: absolute;
-  left: -22%;
-  top: -22%;
-  z-index: 7;
-  width: 144%;
-  height: 144%;
-  object-fit: cover;
-  border-radius: 12px;
-  pointer-events: none;
-  filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 14px #ff2d55) drop-shadow(0 0 22px #e879f9);
-  animation: bombArrive 820ms cubic-bezier(0.14, 0.7, 0.2, 1) both;
+.cell.cellBombHold:not([data-landed]) img,
+.cell.cellBombIn:not([data-landed]) img {
+  opacity: 0;
+  animation: none;
 }
 
-.cellBombIn > img:not(.bombProjectile) {
+.cell.cellBombIn[data-landed]::before {
   opacity: 0;
-  animation: bombShow 140ms ease 760ms forwards;
+  animation: none;
+}
+
+.cell.cellBombIn:not([data-landed])::before {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 45, 85, 0.15);
+  pointer-events: none;
+  z-index: 2;
+  animation: bombTarget 0.9s ease-out 0.28s both;
 }
 
 .cellBombIn::after,
@@ -1578,8 +1609,65 @@
   border-radius: 50%;
   pointer-events: none;
   z-index: 6;
+  opacity: 0;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.96), rgba(255, 77, 109, 0.62) 40%, transparent 72%);
-  animation: boomCore 560ms ease-out 780ms both;
+}
+
+.cellBombIn[data-landed]::after,
+.board[data-bombs-live] .cellBombNear::after {
+  animation: boomCore 560ms ease-out both;
+}
+
+.cell.mkBomb.cellBombNear > img {
+  animation: none;
+}
+
+.board[data-bombs-live] .cell.mkBomb.cellBombNear > img {
+  animation: fxPulse 0.28s ease-in-out infinite;
+}
+
+.reelIdle .cell.cellBombIn[data-landed] > img {
+  animation: bombLand 260ms cubic-bezier(0.16, 0.84, 0.28, 1.25) forwards, fxPulse 0.28s ease-in-out 260ms infinite;
+}
+
+.bombFlight {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 8;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.bombShot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: 64px;
+  height: 64px;
+  opacity: 0;
+  object-fit: cover;
+  border-radius: 16%;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 8px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 8px #fff) drop-shadow(0 0 14px #ff2d55) drop-shadow(0 0 22px #e879f9);
+}
+
+.bombShadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  opacity: 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.55), transparent 70%);
+  pointer-events: none;
 }
 
 .cellLand img {
@@ -1650,19 +1738,15 @@
   from { transform: translateY(calc(var(--shift) * -100%)); }
   to { transform: translateY(0); }
 }
-@keyframes bombShow {
-  to { opacity: 1; }
+@keyframes bombLand {
+  0% { opacity: 0; transform: scale(1.42) translateY(-18%); filter: brightness(2.4); }
+  42% { opacity: 1; transform: scale(0.92) translateY(5%); filter: brightness(1.35); }
+  100% { opacity: 1; transform: none; filter: none; }
 }
-@keyframes bombArrive {
-  0% {
-    opacity: 1;
-    transform: translate(
-      calc((var(--reel) + 0.85) * -1 * (var(--cell) + var(--reel-gap)) - var(--hero-col, 140px) * 0.55),
-      calc((var(--row) - 1.4) * var(--cell) * -0.22)
-    ) rotate(-18deg) scale(1.35);
-  }
-  62% { opacity: 1; transform: translate(6%, -8%) rotate(8deg) scale(1.55); }
-  100% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(1.05); }
+@keyframes bombTarget {
+  0% { opacity: 0; transform: scale(1.45); }
+  35% { opacity: 1; border-color: rgba(255, 70, 120, 0.95); box-shadow: 0 0 14px #ff2d55, inset 0 0 8px rgba(232, 121, 249, 0.45); }
+  100% { opacity: 0.4; transform: scale(0.82); }
 }
 @keyframes landPop {
   0% { transform: scale(0.6); filter: brightness(2); }
@@ -1817,11 +1901,6 @@
   0% { opacity: 0; transform: translate(calc((var(--reel) + 0.85) * -1 * (var(--cell) + var(--reel-gap)) - var(--hero-col, 180px) * 0.42), -30%) scaleX(0.2); }
   70% { opacity: 1; transform: translate(-8%, 0) scaleX(1.15); }
   100% { opacity: 0; transform: translate(0, 0) scaleX(1); }
-}
-
-.reelWindow:has(.bombProjectile) {
-  overflow: visible;
-  z-index: 6;
 }
 
 .reelWindow:has(.vinylCurtain) {

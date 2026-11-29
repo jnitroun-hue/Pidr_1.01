@@ -1,0 +1,37 @@
+{
+  "game": "golden-must",
+  "modes": [
+    {
+      "name": "base",
+      "cost": 1,
+      "rtp": 0.96512,
+      "maxWin": 5000,
+      "events": "books_base.jsonl.zst",
+      "weights": "lookUpTable_base.csv"
+    },
+    {
+      "name": "ante",
+      "cost": 1.5,
+      "rtp": 0.964981,
+      "maxWin": 5000,
+      "events": "books_ante.jsonl.zst",
+      "weights": "lookUpTable_ante.csv"
+    },
+    {
+      "name": "buy-regular",
+      "cost": 100,
+      "rtp": 0.964929,
+      "maxWin": 2872.8,
+      "events": "books_buy-regular.jsonl.zst",
+      "weights": "lookUpTable_buy-regular.csv"
+    },
+    {
+      "name": "buy-top",
+      "cost": 500,
+      "rtp": 0.964983,
+      "maxWin": 3281.48,
+      "events": "books_buy-top.jsonl.zst",
+      "weights": "lookUpTable_buy-top.csv"
+    }
+  ]
+}

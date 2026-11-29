@@ -156,7 +156,7 @@ const nextConfig = {
           {
             key: 'Content-Security-Policy',
             value:
-              "frame-ancestors 'self' https://vk.com https://*.vk.com https://m.vk.com https://web.telegram.org https://*.telegram.org https://telegram.org;",
+              "frame-ancestors 'self' https://vk.com https://*.vk.com https://m.vk.com https://web.telegram.org https://*.telegram.org https://telegram.org https://stake.com https://*.stake.com https://*.engine.io https://*.live.engine.io;",
           },
           {
             key: 'Strict-Transport-Security',

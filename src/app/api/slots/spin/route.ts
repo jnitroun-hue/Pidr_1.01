@@ -88,12 +88,20 @@ export async function POST(req: NextRequest) {
       balance: null,
     });
 
+    let balance = debited.balance;
+    const activeRound = result.totalWin > 0;
+    if (!activeRound) {
+      const settled = await settleOpen(String(dbUserId), spinId);
+      if (!settled.ok) return { status: settled.status, body: { success: false, error: settled.error } };
+      balance = settled.balance;
+    }
+
     const payload = {
       success: true,
       mode,
-      balance: debited.balance,
+      balance,
       bet: stake,
-      activeRound: true,
+      activeRound,
       payoutMultiplier: book.payoutMultiplier,
       book,
       ...result,

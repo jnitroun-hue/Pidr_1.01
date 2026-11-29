@@ -15,8 +15,16 @@ function boot() {
   const params = new URLSearchParams(window.location.search);
   const query = params.get('lang');
   const stored = window.localStorage.getItem('slot-lang');
-  lang = query === 'en' || query === 'ru' ? query : stored === 'en' ? 'en' : 'ru';
+  const normalized = (query ?? '').toLowerCase();
+  lang = normalized.startsWith('en') ? 'en' : normalized.startsWith('ru') ? 'ru' : stored === 'en' ? 'en' : 'ru';
   social = params.get('social') === '1';
+}
+
+export function setSlotSocial(next: boolean) {
+  boot();
+  if (social === next) return;
+  social = next;
+  listeners.forEach((cb) => cb());
 }
 
 function snapshot() {
@@ -73,7 +81,7 @@ export function cabinetCopy(lang: SlotLang, social: boolean) {
       maxBet: 'MAX',
       buy: social ? 'Feature' : 'Buy',
       buyHint: social ? 'round' : 'bonus',
-      ante: 'Ante',
+      ante: social ? 'Boost' : 'Ante',
       anteOn: 'on ×1.5',
       anteOff: '+50%',
       turbo: 'Turbo',
