@@ -438,6 +438,23 @@
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), transparent 42%, rgba(0, 0, 0, 0.22));
 }
 
+.hudBack[data-chrome] {
+  border: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  background-position: center;
+  background-size: cover;
+  box-shadow: none;
+  color: transparent;
+}
+
+.stageDj .hudBack[data-chrome],
+.stageMust .hudBack[data-chrome] {
+  border: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
 .hudBack {
   width: 46px;
   height: 46px;

@@ -16,8 +16,9 @@ function boot() {
   const query = params.get('lang');
   const stored = window.localStorage.getItem('slot-lang');
   const normalized = (query ?? '').toLowerCase();
-  lang = normalized.startsWith('en') ? 'en' : normalized.startsWith('ru') ? 'ru' : stored === 'en' ? 'en' : 'ru';
-  social = params.get('social') === '1';
+  lang = normalized.startsWith('ru') ? 'ru' : normalized ? 'en' : stored === 'en' ? 'en' : 'ru';
+  const socialFlag = (params.get('social') || '').toLowerCase();
+  social = socialFlag === '1' || socialFlag === 'true';
 }
 
 export function setSlotSocial(next: boolean) {

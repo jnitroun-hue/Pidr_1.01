@@ -18,20 +18,20 @@
       "weights": "lookUpTable_ante.csv"
     },
     {
-      "name": "buy-regular",
+      "name": "feature",
       "cost": 100,
       "rtp": 0.964929,
       "maxWin": 2872.8,
-      "events": "books_buy-regular.jsonl.zst",
-      "weights": "lookUpTable_buy-regular.csv"
+      "events": "books_feature.jsonl.zst",
+      "weights": "lookUpTable_feature.csv"
     },
     {
-      "name": "buy-top",
+      "name": "super",
       "cost": 500,
       "rtp": 0.964983,
       "maxWin": 3281.48,
-      "events": "books_buy-top.jsonl.zst",
-      "weights": "lookUpTable_buy-top.csv"
+      "events": "books_super.jsonl.zst",
+      "weights": "lookUpTable_super.csv"
     }
   ]
 }

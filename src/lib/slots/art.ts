@@ -178,6 +178,108 @@ export function slotLogo(gameId: string): string {
   return LOGO[gameId] ?? `${BASE}/logo-golden.jpg`;
 }
 
+export type SlotChrome = {
+  load: string;
+  bar: string;
+  fill: string;
+  exit: string;
+  spin: string;
+  buy: string;
+  chip: string;
+};
+
+const CHROME: Record<string, SlotChrome> = {
+  'golden-must': {
+    load: `${BASE}/ui/must-load.jpg`,
+    bar: `${BASE}/ui/must-bar.png`,
+    fill: `${BASE}/ui/must-fill.png`,
+    exit: `${BASE}/ui/must-exit.png`,
+    spin: `${BASE}/ui/must-spin.png`,
+    buy: `${BASE}/ui/must-buy.png`,
+    chip: `${BASE}/ui/must-chip.png`,
+  },
+  'mad-dj': {
+    load: `${BASE}/ui/dj-load.jpg`,
+    bar: `${BASE}/ui/dj-bar.png`,
+    fill: `${BASE}/ui/dj-fill.png`,
+    exit: `${BASE}/ui/dj-exit.png`,
+    spin: `${BASE}/ui/dj-spin.png`,
+    buy: `${BASE}/ui/dj-buy.png`,
+    chip: `${BASE}/ui/dj-chip.png`,
+  },
+};
+
+export function slotChrome(gameId: string): SlotChrome | null {
+  return CHROME[gameId] ?? null;
+}
+
+const EXTRA: Record<string, string[]> = {
+  'golden-must': [
+    `${BASE}/hero-must-throw.png`,
+    `${BASE}/hero-must-catch.png`,
+    `${BASE}/hero-must-fall.png`,
+    `${BASE}/hero-must-climb.png`,
+    `${BASE}/hero-must-curtain.png`,
+    `${BASE}/ui/rope-gold.png`,
+    `${BASE}/ui/stage-cloth.jpg`,
+    `${BASE}/win-big.jpg`,
+    `${BASE}/win-mega-hall.jpg`,
+    `${BASE}/win-epic-hall.jpg`,
+    `${BASE}/win-sensational.jpg`,
+    `${BASE}/win-max.jpg`,
+    `${BASE}/mult/card-ace.png`,
+  ],
+  'mad-dj': [
+    `${BASE}/hero-dj-fader-a.png`,
+    `${BASE}/hero-dj-fader-b.png`,
+    `${BASE}/hero-dj-throw.png`,
+    `${BASE}/hero-dj-raise.png`,
+    `${BASE}/dj-bonus-open.jpg`,
+    `${BASE}/dj-bonus-win.jpg`,
+    `${BASE}/win-dj-nice.jpg`,
+    `${BASE}/win-dj-mega.jpg`,
+    `${BASE}/win-dj-epic.jpg`,
+    `${BASE}/win-dj-sensational.jpg`,
+    `${BASE}/curtain-dj-x2.jpg`,
+    `${BASE}/curtain-dj-x3.jpg`,
+    `${BASE}/curtain-dj-x5.jpg`,
+    `${BASE}/curtain-dj-x8.jpg`,
+    `${BASE}/curtain-dj-x10.jpg`,
+    `${BASE}/vinyl-nudge.jpg`,
+  ],
+};
+
+const AUDIO: Record<string, string[]> = {
+  'golden-must': [
+    '/sfx/must/bed-zap.wav',
+    '/sfx/must/spin-silk.wav',
+    '/sfx/must/land-silk.wav',
+    '/sfx/must/hit-silk.wav',
+    '/sfx/must/win-silk.wav',
+    '/sfx/must/big-cheer.wav',
+    '/sfx/must/mega-cheer.wav',
+    '/sfx/must/epic-hit.wav',
+    '/sfx/must/curtain-gold.wav',
+    '/sfx/must/wheel-spin.wav',
+  ],
+  'mad-dj': [
+    '/sfx/dj/bed-house.wav',
+    '/sfx/must/spin-silk.wav',
+    '/sfx/must/land-silk.wav',
+    '/sfx/must/hit-silk.wav',
+    '/sfx/must/win-silk.wav',
+    '/sfx/must/big-cheer.wav',
+  ],
+};
+
+/** Всё, что игрок увидит или услышит в первые секунды. Загрузка ждёт этот список. */
+export function slotPreloadUrls(gameId: string): string[] {
+  const art = Object.values(ART[gameId] ?? {});
+  const chrome = CHROME[gameId];
+  const faces = chrome ? Object.values(chrome) : [];
+  return [...new Set([...art, LOGO[gameId], BUY_ART[gameId], ...faces, ...(EXTRA[gameId] ?? []), ...(AUDIO[gameId] ?? [])].filter(Boolean))];
+}
+
 const BUY_ART: Record<string, string> = {
   'golden-must': `${BASE}/buy-golden.jpg`,
   'hex-vault': `${BASE}/buy-hex.jpg`,

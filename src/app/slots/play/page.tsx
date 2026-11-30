@@ -43,6 +43,7 @@ import {
 } from '@/lib/slots/mustSound';
 import { anteCharge, GRAVITY_STEP_MS, isReelHeld, openOrder, openPriorExtra, reelSpinMs, SLOW_DUMP_MS, slowCellTiming, type ReelSpeed } from '@/lib/slots/speed';
 import { roundFromBook } from '@/lib/slots/book';
+import { modeCost } from '@/lib/slots/release';
 import {
   formatStake,
   readStakeLaunch,
@@ -62,7 +63,8 @@ import WheelBonus from '@/components/slots/WheelBonus';
 import PickBonus from '@/components/slots/PickBonus';
 import CurtainWheel from '@/components/slots/CurtainWheel';
 import WinTrace from '@/components/slots/WinTrace';
-import { slotArt, slotBackdrop, slotHero, slotLogo } from '@/lib/slots/art';
+import { slotArt, slotBackdrop, slotChrome, slotHero, slotLogo, slotPreloadUrls } from '@/lib/slots/art';
+import SlotBoot, { loadAsset } from '@/components/slots/SlotBoot';
 import styles from '../Slots.module.css';
 
 type Mode = 'demo' | 'coins' | 'gram';
@@ -182,8 +184,8 @@ const BUY_BLURB: Record<string, { ru: [string, string]; en: [string, string] }> 
     en: ['Every spin plants a 3×3 symbol.', 'The giant is always wild, with extra spins.'],
   },
   'mad-dj': {
-    ru: ['Выигрыш лопается, сверху падают новые. Дроп красит пять диких.', 'Два дропа за спин, множитель начинается с x3.'],
-    en: ['Wins burst and new symbols fall. The drop paints five wilds.', 'Two drops a spin. The multiplier starts at x3.'],
+    ru: ['Восемь спинов, дроп на пять клеток. Множитель с x3, шаг 1, потолок x12.', 'Два дропа за спин. Множитель с x14, шаг 3, потолок x40.'],
+    en: ['Eight spins and a five-cell drop. Multiplier from x3, step 1, cap x12.', 'Two drops a spin. Multiplier from x14, step 3, cap x40.'],
   },
 };
 
@@ -281,6 +283,14 @@ function FlagUk() {
   );
 }
 
+function replayCostLabel(launch: Extract<ReturnType<typeof readStakeLaunch>, { kind: 'replay' }>): string {
+  const mode = launch.mode === 'ante' || launch.mode === 'feature' || launch.mode === 'super' ? launch.mode : 'base';
+  const cost = modeCost(mode);
+  const base = formatStake(launch.amount, launch.currency);
+  if (cost === 1) return base;
+  return `${launch.mode} · ${base} ×${cost} · ${formatStake(launch.amount * cost, launch.currency)}`;
+}
+
 function PlayInner() {
   const router = useRouter();
   const params = useSearchParams();
@@ -288,6 +298,9 @@ function PlayInner() {
   const copy = cabinetCopy(lang, social);
   const [soundOn, setSoundOn] = useState(true);
   const game = getSlotGame(params.get('game') || '') ?? getSlotGame('golden-must')!;
+  const chrome = slotChrome(game.id);
+  const [bootPct, setBootPct] = useState(chrome ? 0 : 100);
+  const [bootDone, setBootDone] = useState(!chrome);
   const voiced = game.id === 'golden-must' || game.id === 'green-arrow' || game.id === 'mad-dj';
   const modeParam = params.get('mode');
   const mode: Mode = modeParam === 'coins' || modeParam === 'gram' ? modeParam : 'demo';
@@ -364,6 +377,29 @@ function PlayInner() {
   useEffect(() => {
     if (mode !== 'demo') void loadBalance();
   }, [mode]);
+
+  useEffect(() => {
+    if (!slotChrome(game.id)) {
+      setBootDone(true);
+      setBootPct(100);
+      return undefined;
+    }
+    let stop = false;
+    setBootDone(false);
+    setBootPct(0);
+    const urls = slotPreloadUrls(game.id);
+    let finished = 0;
+    const started = Date.now();
+    void Promise.all(urls.map((url) => loadAsset(url).finally(() => {
+      finished += 1;
+      if (!stop) setBootPct(Math.round((finished / urls.length) * 100));
+    }))).then(async () => {
+      const left = 900 - (Date.now() - started);
+      if (left > 0) await new Promise((resolve) => window.setTimeout(resolve, left));
+      if (!stop) setBootDone(true);
+    });
+    return () => { stop = true; };
+  }, [game.id]);
 
   async function loadBalance() {
     const response = await fetch('/api/slots/balance', { headers: getApiHeaders(), cache: 'no-store' });
@@ -470,7 +506,7 @@ function PlayInner() {
           const round = await stakeReplay(launch);
           if (cancel) return;
           replayRef.current = round;
-          setStakeCurrency('USD');
+          setStakeCurrency(launch.currency);
           setStakeReady(true);
           return;
         }
@@ -487,6 +523,8 @@ function PlayInner() {
         if (index >= 0) setBetIndex(index);
         if (config.resume && config.resume.events.length) {
           replayRef.current = config.resume;
+          const resumeIndex = config.betLevels.findIndex((level) => Math.abs(level - config.resume!.baseBet) < 1e-6);
+          if (resumeIndex >= 0) setBetIndex(resumeIndex);
         }
         setStakeReady(true);
       } catch (err) {
@@ -652,6 +690,7 @@ function PlayInner() {
 
   useEffect(() => {
     const round = replayRef.current;
+    if (launch.kind === 'replay') return;
     if (!stakeReady || !round?.events.length || resumed.current) return;
     resumed.current = true;
     const baseBet = round.baseBet > 0 ? round.baseBet : live.current.bet;
@@ -663,7 +702,7 @@ function PlayInner() {
     }).catch((err) => {
       setStakeError(err instanceof Error ? err.message : 'The round did not finish.');
     });
-  }, [stakeReady, game]);
+  }, [stakeReady, game, launch.kind]);
 
   async function playBonus(next: RoundResult, bonus: BonusPlay) {
     setFeature(bonus);
@@ -838,7 +877,7 @@ function PlayInner() {
           rgsUrl: link.rgsUrl,
           sessionID: link.sessionID,
           amount: snap.bet,
-          mode: tier === 'top' ? 'buy-top' : 'buy-regular',
+          mode: tier === 'top' ? 'super' : 'feature',
           currency: link.currency,
         });
         setStakeBalance(played.balance);
@@ -923,6 +962,19 @@ function PlayInner() {
   }
 
   spinRef.current = spin;
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' && event.key !== ' ') return;
+      const tag = (event.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      event.preventDefault();
+      if (showInfo || betOpen || autoOpen || buyMenu || spinningRef.current) return;
+      void spinRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showInfo, betOpen, autoOpen, buyMenu]);
   autoLeftRef.current = autoLeft;
   const locked = spinning || autoLeft > 0;
   const board = shown?.board ?? emptyBoard;
@@ -964,6 +1016,13 @@ function PlayInner() {
   const bombToken = bombCells.map((cell) => `${cell.reel}-${cell.row}`).join('.');
   const replay = launch.kind === 'replay';
 
+  if (chrome && (!bootDone || (stakeOn && !stakeReady && !stakeError))) {
+    const note = !bootDone
+      ? (lang === 'en' ? `Loading ${bootPct}%` : `Загрузка ${bootPct}%`)
+      : (lang === 'en' ? 'Connecting' : 'Подключение');
+    return <SlotBoot gameId={game.id} progress={bootDone ? 100 : bootPct} note={note} />;
+  }
+
   if (stakeError || (stakeOn && !stakeReady)) {
     return (
       <main className={styles.stage} style={{ display: 'grid', placeItems: 'center', padding: 24 }}>
@@ -981,10 +1040,26 @@ function PlayInner() {
     >
       <div className={styles.vignette} />
       <header className={styles.hud}>
-        <button type="button" className={styles.hudBack} onClick={() => router.push('/slots')}>
-          ←
-        </button>
-        <img className={styles.wordmark} src={slotLogo(game.id)} alt={lang === 'en' ? (EN_FEATURE[game.id] ?? game.title) : game.title} draggable={false} />
+        {stakeOn ? <span className={styles.hudBack} /> : (
+          <button
+            type="button"
+            className={styles.hudBack}
+            data-chrome={chrome ? game.id : undefined}
+            style={chrome ? { backgroundImage: `url(${chrome.exit})` } : undefined}
+            aria-label={lang === 'en' ? 'Leave the game' : 'Выйти из игры'}
+            onClick={() => router.push('/slots')}
+          >
+            {chrome ? '' : '←'}
+          </button>
+        )}
+        <div>
+          <img className={styles.wordmark} src={slotLogo(game.id)} alt={lang === 'en' ? (EN_FEATURE[game.id] ?? game.title) : game.title} draggable={false} />
+          {replay && launch.kind === 'replay' ? (
+            <span className={styles.ribbon}>
+              {replayCostLabel(launch)}
+            </span>
+          ) : null}
+        </div>
         <div className={styles.hudTools}>
           <button
               type="button"
@@ -1288,7 +1363,7 @@ function PlayInner() {
                   className={index === betIndex ? styles.betOn : ''}
                   onClick={() => { setBetIndex(index); setBetOpen(false); }}
                 >
-                  {mode === 'gram' ? formatGramUnits(value) : value.toLocaleString('ru-RU')}
+                  {stakeOn ? formatStake(value, stakeCurrency) : mode === 'gram' ? formatGramUnits(value) : value.toLocaleString('ru-RU')}
                 </button>
               ))}
             </div>

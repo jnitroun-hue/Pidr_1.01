@@ -18,6 +18,34 @@ import { slotArt, slotHero } from '@/lib/slots/art';
 import { bonusRule, bonusTitle, bonusTop, featureLines, gameMood, symbolLabel, volatilityLabel } from '@/lib/slots/i18n';
 import { useSlotLocale } from '@/lib/slots/locale';
 import { PUBLISHED } from '@/lib/slots/published';
+
+const STAKE_DISCLAIMER = 'Malfunction voids all wins and plays. A consistent internet connection is required. In the event of a disconnection, reload the game to finish any uncompleted rounds. The expected return is calculated over many plays. The game display is not representative of any physical device and is for illustrative purposes only. Winnings are settled according to the amount received from the Remote Game Server and not from events within the web browser. TM and © 2026 Engine.';
+
+function socialText(text: string): string {
+  return text
+    .replace(/\bbonus buy\b/gi, 'feature')
+    .replace(/\bbuy bonus\b/gi, 'get bonus')
+    .replace(/\bstakes\b/gi, 'play amounts')
+    .replace(/\bstake\b/gi, 'play amount')
+    .replace(/\bbetting\b/gi, 'playing')
+    .replace(/\bbets\b/gi, 'plays')
+    .replace(/\bbet\b/gi, 'play')
+    .replace(/\bpays out\b/gi, 'won')
+    .replace(/\bpays\b/gi, 'wins')
+    .replace(/\bpaid\b/gi, 'won')
+    .replace(/\bpay\b/gi, 'win')
+    .replace(/\bbuy\b/gi, 'play')
+    .replace(/\bcash\b/gi, 'coins')
+    .replace(/\bwager\b/gi, 'play');
+}
+
+function modeTitle(name: string, en: boolean): string {
+  if (name === 'base') return en ? 'Base' : 'База';
+  if (name === 'ante') return en ? 'Ante' : 'Анте';
+  if (name === 'feature') return en ? 'Feature' : 'Бонус';
+  if (name === 'super') return en ? 'Super feature' : 'Супер-бонус';
+  return name;
+}
 import styles from './SlotInfo.module.css';
 
 type Props = { game: SlotGame; bet: number; gram: boolean; onClose: () => void };
@@ -144,8 +172,9 @@ const MECHANIC_EN: Record<SlotGame['mechanic'], { title: string; text: string }>
 };
 
 export default function SlotInfo({ game, bet, gram, onClose }: Props) {
-  const { lang } = useSlotLocale();
+  const { lang, social } = useSlotLocale();
   const en = lang === 'en';
+  const say = (text: string) => (social ? socialText(text) : text);
   const [page, setPage] = useState(0);
   const pages = 4;
   const mechanic = game.id === 'mad-dj'
@@ -283,13 +312,13 @@ export default function SlotInfo({ game, bet, gram, onClose }: Props) {
             <div className={styles.buys}>
               <div>
                 <strong>{en ? 'Feature' : 'Бонус'}</strong>
-                <span>{en ? 'costs one hundred stakes' : 'стоит сто текущих ставок'}</span>
-                <b>{en ? 'floor of ten stakes' : 'гарантия десять ставок'}</b>
+                <span>{en ? say('100× play amount') : 'стоит сто текущих ставок'}</span>
+                <b>{en ? say('floor of ten play amounts') : 'гарантия десять ставок'}</b>
               </div>
               <div>
                 <strong>{en ? 'Super feature' : 'Супер-бонус'}</strong>
-                <span>{en ? 'costs five hundred stakes' : 'стоит пятьсот текущих ставок'}</span>
-                <b>{en ? 'floor of fifty stakes' : 'гарантия пятьдесят ставок'}</b>
+                <span>{en ? say('500× play amount') : 'стоит пятьсот текущих ставок'}</span>
+                <b>{en ? say('floor of fifty play amounts') : 'гарантия пятьдесят ставок'}</b>
               </div>
             </div>
             <p>{bonusTop(game, lang)}</p>
@@ -297,33 +326,35 @@ export default function SlotInfo({ game, bet, gram, onClose }: Props) {
               <div className={styles.buys}>
                 {PUBLISHED[game.id]!.map((mode) => (
                   <div key={mode.name}>
-                    <strong>{mode.name}</strong>
-                    <span>{en ? `cost ${mode.cost}×` : `цена ${mode.cost}×`}</span>
+                    <strong>{modeTitle(mode.name, en)}</strong>
+                    <span>{en ? say(`${mode.cost}× play amount`) : `цена ${mode.cost}×`}</span>
                     <b>{(mode.rtp * 100).toFixed(2)}% · x{mode.maxWinX}</b>
                   </div>
                 ))}
               </div>
             ) : null}
+            <h2>{en ? 'Controls' : 'Кнопки'}</h2>
             <p className={styles.note}>
               {en
-                ? 'If the connection drops, reload the game to finish the round. The paid win is the amount from the game server.'
-                : 'Если связь оборвалась, обновите игру: раунд доиграется. Выплата — сумма с сервера игры.'}
+                ? 'Spin starts a round. Space does the same. Play size steps through the levels from the game server. Auto opens a count, then starts. Ante adds 50%. Feature and Super feature each open a confirm screen that shows the price before the round starts. Sound, speed and the rules button sit in the cabinet. In a replay, Spin plays the saved round again and the play-size controls stay hidden.'
+                : 'Крутить запускает раунд. Пробел делает то же самое. Размер игры шагает по уровням с сервера. Авто сначала спрашивает число спинов. Анте добавляет 50%. Бонус и супер-бонус сначала показывают цену, и только потом начинается раунд. Звук, скорость и правила — на панели. В повторе кнопка крутит тот же раунд ещё раз, а выбор ставки скрыт.'}
             </p>
+            <p className={styles.note}>{STAKE_DISCLAIMER}</p>
             <p className={styles.note}>
               {game.id === 'mad-dj'
                 ? (en
-                  ? `Ante is 1.5× the stake. The feature costs 100×, the super feature 500×. One round stops at x${game.maxWinMultiplier}.`
+                  ? say(`Ante is 1.5× the play amount. The feature is 100×, the super feature 500×. One round stops at x${game.maxWinMultiplier}.`)
                   : `Анте — 1.5 ставки. Бонус стоит 100 ставок, супер-бонус — 500. Раунд останавливается на x${game.maxWinMultiplier}.`)
                 : (en
-                  ? `A paid round is drawn on the server. The stake leaves the balance when the round starts, and the win is credited after the reels finish. Demo stays in the browser. Ante costs 1.5×, bonus buy 100×, super buy 500×. The cap is x${game.maxWinMultiplier}.`
+                  ? say(`A round is drawn on the server. The play amount leaves the balance when the round starts, and the win is credited after the reels finish. Demo stays in the browser. Ante is 1.5×, the feature 100×, the super feature 500×. The cap is x${game.maxWinMultiplier}.`)
                   : `Платный раунд считается на сервере. Ставка списывается в момент пуска, выигрыш зачисляется после ролика. Демо остаётся в браузере. Анте стоит 1.5 ставки, покупка бонуса — 100, супер-покупка — 500. Потолок раунда — x${game.maxWinMultiplier}.`)}
             </p>
           </>
         )}
         {page === 3 && (
           <>
-            <h2>{mechanic.title}{game.mechanic === 'lines' || game.mechanic === 'both-ways' ? ` · ${game.lines.length}` : ''}</h2>
-            <p>{(en ? mathRuleEn : mathRule)(game, bet, gram)}</p>
+            <h2>{(en && social ? socialText(mechanic.title) : mechanic.title)}{game.mechanic === 'lines' || game.mechanic === 'both-ways' ? ` · ${game.lines.length}` : ''}</h2>
+            <p>{en ? say(mathRuleEn(game, bet, gram)) : mathRule(game, bet, gram)}</p>
             {(game.mechanic === 'lines' || game.mechanic === 'both-ways') ? (
               <p className={styles.note}>{en ? 'The top row of the diagram is the top of the board. A gold cell is on the line. The line number matches the win ribbon.' : 'Верхний ряд схемы — верх поля. Жёлтая клетка входит в линию. Номер линии совпадает с номером в ленте выигрыша.'}</p>
             ) : null}

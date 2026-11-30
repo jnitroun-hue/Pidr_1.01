@@ -9,27 +9,27 @@ import { anteCharge } from './speed';
  * payoutMultiplier в книге — сотые доли базовой ставки (100 = 1x).
  * RTP режима = средний (totalWin / базовая ставка) / cost.
  */
-export type BetMode = 'base' | 'ante' | 'buy-regular' | 'buy-top';
+export type BetMode = 'base' | 'ante' | 'feature' | 'super';
 
-export const BET_MODES: BetMode[] = ['base', 'ante', 'buy-regular', 'buy-top'];
+export const BET_MODES: BetMode[] = ['base', 'ante', 'feature', 'super'];
 
 export function modeCost(mode: BetMode): number {
   if (mode === 'ante') return 1.5;
-  if (mode === 'buy-regular') return 100;
-  if (mode === 'buy-top') return 500;
+  if (mode === 'feature') return 100;
+  if (mode === 'super') return 500;
   return 1;
 }
 
 export function modeStake(bet: number, mode: BetMode): number {
   if (mode === 'ante') return anteCharge(bet);
-  if (mode === 'buy-regular') return bet * 100;
-  if (mode === 'buy-top') return bet * 500;
+  if (mode === 'feature') return bet * 100;
+  if (mode === 'super') return bet * 500;
   return bet;
 }
 
 export function playMode(game: SlotGame, bet: number, mode: BetMode): RoundResult {
-  if (mode === 'buy-regular') return buyBonus(game, bet, 'regular');
-  if (mode === 'buy-top') return buyBonus(game, bet, 'top');
+  if (mode === 'feature') return buyBonus(game, bet, 'regular');
+  if (mode === 'super') return buyBonus(game, bet, 'top');
   return spinSlot(game, bet, mode === 'ante');
 }
 

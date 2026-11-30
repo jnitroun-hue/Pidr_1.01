@@ -1352,9 +1352,9 @@ function bonusDrop(game: SlotGame, bet: number, tier: Tier): SpinStep[] {
   const steps: SpinStep[] = [];
   const wild = wildId(game);
   const carry = {
-    multiplier: tier === 'top' ? 3 : 2,
-    step: tier === 'top' ? 2 : 1,
-    cap: tier === 'top' ? 12 : 8,
+    multiplier: tier === 'top' ? 14 : 3,
+    step: tier === 'top' ? 3 : 1,
+    cap: tier === 'top' ? 40 : 12,
   };
   const drops = tier === 'top' ? 2 : 1;
   let held: Cell[] = [];

@@ -1,10 +1,12 @@
 # Досье для Stake Engine
 
-Первая игра: **Golden Must / «Козырной ус»** (`golden-must`).
+Две игры к отправке: **Golden Must / «Козырной ус»** (`golden-must`) и **Mad DJ / «Безумный диджей»** (`mad-dj`).
+
+Пока первая игра не в лайве, Studio принимает на Review только одну заявку. Сначала Golden Must, потом Mad DJ.
 
 **Главная инструкция — куда и как отправлять игру:** [KAK-OTPRAVIT-NA-STAKE.md](./KAK-OTPRAVIT-NA-STAKE.md)
 
-**Чеклист перед Review:** [golden-must/not-ready.md](./golden-must/not-ready.md)
+**Чеклисты:** [golden-must/not-ready.md](./golden-must/not-ready.md), [mad-dj/not-ready.md](./mad-dj/not-ready.md)
 
 Stake фиксирует версию математики и фронта. После одобрения менять механики и книги нельзя. Review — только на финальной связке.
 

@@ -43,7 +43,7 @@ async function scanMode(mode: string): Promise<Record<string, Pick>> {
 
 async function main() {
   const lines: string[] = [
-    '# Reviewer sample rounds — Golden Must',
+    `# Reviewer sample rounds — ${gameId}`,
     '',
     'Use these simulation ids with bet replay (`event` = id, `mode` as below). After math is published in Studio, copy the published **game version** into replay URLs.',
     '',
@@ -60,7 +60,7 @@ async function main() {
       lines.push(`| ${mode} | ${pick.note} | ${pick.id} | ${payout.toFixed(2)} |`);
     }
   }
-  lines.push('', 'Replay query params: `replay=true`, `game=golden-must`, `mode=<mode>`, `event=<id>`, plus `rgs_url` and `amount` from a real session.');
+  lines.push('', `Replay query params: \`replay=true\`, \`game=${gameId}\`, \`mode=<mode>\`, \`event=<id>\`, plus \`rgs_url\` and \`amount\` from a real session.`);
   await writeFile(outFile, `${lines.join('\n')}\n`);
   console.log(path.relative(process.cwd(), outFile));
 }

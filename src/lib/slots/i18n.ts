@@ -127,9 +127,9 @@ const GAMES: Record<string, GameEn> = {
     title: 'Mad DJ',
     mood: 'A 5×5 deck. Clusters burst, an arrow cuts its row, and Nudge opens a record of multipliers on its reel.',
     bonus: 'Night set',
-    rule: '8 free spins. Every spin the DJ drops five wild cells. Wins burst and new symbols fall in. The multiplier starts at x2 and climbs by 1 on every cascade.',
-    top: 'Two drops a spin. The multiplier starts at x3 and climbs by 2 on every cascade.',
-    features: ['5×5 board, clusters of five touching symbols', 'Wins burst and new symbols fall in', 'A bomb blows up every cell one step away and turns into a wild', 'A Ways arrow cuts the symbols on its row, toward the tip', 'Nudge opens a record on its reel: x2, x3, x5, x8 or x10', 'In the night set the multiplier climbs with every cascade'],
+    rule: '8 free spins. Every spin the DJ drops five wild cells. Wins burst and new symbols fall in. The multiplier starts at x3 and climbs by 1 on every cascade, up to x12.',
+    top: 'Two drops a spin. The multiplier starts at x14 and climbs by 3 on every cascade, up to x40.',
+    features: ['5×5 board, clusters of five touching symbols', 'Wins burst and new symbols fall in', 'A bomb blows up every cell one step away and turns into a wild', 'A Ways arrow cuts the symbols on its row, toward the tip', 'Nudge opens a record on its reel: x2, x3, x5, x8 or x10', 'In the night set the multiplier starts at x3 and climbs by 1 on every cascade, up to x12. Super feature starts at x14, step 3, cap x40'],
   },
 };
 

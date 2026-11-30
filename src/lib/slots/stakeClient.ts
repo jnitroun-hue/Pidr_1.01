@@ -24,6 +24,7 @@ export type StakeLaunch =
     mode: string;
     event: string;
     amount: number;
+    currency: string;
     replay: true;
   };
 
@@ -75,7 +76,7 @@ export function readStakeLaunch(params: URLSearchParams): StakeLaunch {
     const mode = params.get('mode') || '';
     const game = params.get('game') || '';
     const version = params.get('version') || params.get('gameVersion') || '';
-    if (!event || !mode || !game) return { kind: 'error', message: 'This replay is missing its round.' };
+    if (!event || !mode || !game || !version) return { kind: 'error', message: 'This replay is missing its round.' };
     return {
       kind: 'replay',
       rgsUrl,
@@ -86,6 +87,7 @@ export function readStakeLaunch(params: URLSearchParams): StakeLaunch {
       mode,
       event,
       amount: Number(params.get('amount') || 0) / STAKE_AMOUNT || 1,
+      currency: (params.get('currency') || 'USD').toUpperCase(),
       replay: true,
     };
   }
@@ -135,7 +137,7 @@ function eventsOf(state: unknown): BookEvent[] {
 function roundOf(raw: Record<string, unknown> | null | undefined, fallbackBet: number): StakeRound | null {
   if (!raw) return null;
   const mode = String(raw.mode ?? 'base');
-  const cost = mode === 'buy-top' ? 500 : mode === 'buy-regular' ? 100 : mode === 'ante' ? 1.5 : 1;
+  const cost = mode === 'super' || mode === 'buy-top' ? 500 : mode === 'feature' || mode === 'buy-regular' ? 100 : mode === 'ante' ? 1.5 : 1;
   const amount = Number(raw.amount ?? 0);
   const baseBet = amount > 0 ? (amount / STAKE_AMOUNT) / cost : fallbackBet;
   return {
@@ -150,7 +152,6 @@ function roundOf(raw: Record<string, unknown> | null | undefined, fallbackBet: n
 export async function stakeAuthenticate(launch: Extract<StakeLaunch, { kind: 'play' }>): Promise<StakeConfig> {
   const data = await post(launch.rgsUrl, '/wallet/authenticate', {
     sessionID: launch.sessionID,
-    language: launch.lang,
   });
   const balance = (data.balance ?? {}) as { amount?: number; currency?: string };
   const config = (data.config ?? {}) as {
@@ -194,7 +195,6 @@ export async function stakePlay(input: {
     sessionID: input.sessionID,
     amount: Math.round(input.amount * STAKE_AMOUNT),
     mode: input.mode,
-    currency: input.currency,
   });
   const balance = (data.balance ?? {}) as { amount?: number };
   const round = roundOf((data.round ?? null) as Record<string, unknown> | null, input.amount);
@@ -209,29 +209,39 @@ export async function stakeEndRound(rgsUrl: string, sessionID: string): Promise<
 }
 
 export async function stakeReplay(launch: Extract<StakeLaunch, { kind: 'replay' }>): Promise<StakeRound> {
-  const data = await post(launch.rgsUrl, '/bet/replay', {
-    game: launch.game,
-    version: launch.version,
+  const path = `/bet/replay/${encodeURIComponent(launch.game)}/${encodeURIComponent(launch.version)}/${encodeURIComponent(launch.mode)}/${encodeURIComponent(launch.event)}`;
+  let response: Response;
+  try {
+    response = await fetch(`${launch.rgsUrl}${path}`);
+  } catch {
+    throw new Error('The game server did not answer.');
+  }
+  const data = await response.json().catch(() => null) as Record<string, unknown> | null;
+  if (!response.ok || !data || data.error) {
+    throw new Error(typeof data?.message === 'string' ? data.message : 'This replay could not be loaded.');
+  }
+  const cost = Number(data.costMultiplier ?? 1) || 1;
+  const round = roundOf({
+    ...data,
     mode: launch.mode,
-    event: launch.event,
-  });
-  const round = roundOf({ ...data, mode: launch.mode, amount: launch.amount * STAKE_AMOUNT, active: true }, launch.amount);
+    amount: launch.amount * cost * STAKE_AMOUNT,
+    active: false,
+  }, launch.amount);
   if (!round || !round.events.length) throw new Error('This replay has no round.');
   return round;
 }
 
 export function formatStake(amount: number, currency: string): string {
-  const whole = currency === 'JPY' || currency === 'XGC';
-  const digits = whole ? 0 : Math.abs(amount - Number(amount.toFixed(2))) > 1e-8 ? 4 : 2;
-  if (currency === 'XSC' || currency === 'XGC') return `${amount.toFixed(digits)} ${currency}`;
-  try {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency,
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    }).format(amount);
-  } catch {
-    return `${amount.toFixed(digits)} ${currency}`;
-  }
+  const code = currency.toUpperCase();
+  let digits = code === 'JPY' ? 0 : code === 'BTC' ? 6 : 2;
+  if (digits === 2 && amount !== 0 && Math.abs(amount) < 0.01) digits = 4;
+  const shown = amount.toFixed(digits);
+  if (code === 'XSC' || code === 'XEC') return `${shown} SC`;
+  if (code === 'XGC') return `${shown} GC`;
+  if (code === 'USD') return `$${shown}`;
+  if (code === 'EUR') return `€${shown}`;
+  if (code === 'CAD') return `CA$${shown}`;
+  if (code === 'MXN') return `MX$${shown}`;
+  if (code === 'JPY') return `¥${shown}`;
+  return `${shown} ${code}`;
 }

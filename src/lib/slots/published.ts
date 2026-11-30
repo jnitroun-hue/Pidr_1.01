@@ -30,7 +30,7 @@ export const PUBLISHED: Record<string, PublishedMode[] | undefined> = {
       "spins": 100000
     },
     {
-      "name": "buy-regular",
+      "name": "feature",
       "cost": 100,
       "rtp": 0.964929,
       "maxWinX": 2872.8,
@@ -39,12 +39,50 @@ export const PUBLISHED: Record<string, PublishedMode[] | undefined> = {
       "spins": 100000
     },
     {
-      "name": "buy-top",
+      "name": "super",
       "cost": 500,
       "rtp": 0.964983,
       "maxWinX": 3281.48,
       "hitRate": 1,
       "stdevX": 659.3659,
+      "spins": 100000
+    }
+  ],
+  "mad-dj": [
+    {
+      "name": "base",
+      "cost": 1,
+      "rtp": 0.96493,
+      "maxWinX": 856.96,
+      "hitRate": 0.874742,
+      "stdevX": 12.0144,
+      "spins": 100000
+    },
+    {
+      "name": "ante",
+      "cost": 1.5,
+      "rtp": 0.96489,
+      "maxWinX": 654.26,
+      "hitRate": 0.869135,
+      "stdevX": 13.721,
+      "spins": 100000
+    },
+    {
+      "name": "feature",
+      "cost": 100,
+      "rtp": 0.965046,
+      "maxWinX": 8000,
+      "hitRate": 1,
+      "stdevX": 32.5627,
+      "spins": 100000
+    },
+    {
+      "name": "super",
+      "cost": 500,
+      "rtp": 0.965039,
+      "maxWinX": 8000,
+      "hitRate": 1,
+      "stdevX": 119.239,
       "spins": 100000
     }
   ]

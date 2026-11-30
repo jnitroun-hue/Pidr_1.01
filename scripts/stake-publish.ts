@@ -1,6 +1,7 @@
-import { createWriteStream } from 'node:fs';
+import { createReadStream, createWriteStream } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { zstdCompressSync } from 'node:zlib';
+import { pipeline } from 'node:stream/promises';
+import { createZstdCompress } from 'node:zlib';
 import path from 'node:path';
 import { once } from 'node:events';
 import { roundFromBook } from '../src/lib/slots/book';
@@ -167,8 +168,11 @@ for (const mode of BET_MODES) {
 for (const mode of BET_MODES) {
   const jsonl = path.join(outDir, `books_${mode}.jsonl`);
   const zst = path.join(outDir, `books_${mode}.jsonl.zst`);
-  const raw = await readFile(jsonl);
-  await writeFile(zst, zstdCompressSync(raw, { level: 10 }));
+  await pipeline(
+    createReadStream(jsonl),
+    createZstdCompress(),
+    createWriteStream(zst),
+  );
 }
 
 const index = {
@@ -191,7 +195,7 @@ try {
     const rtp = `${(mode.rtp * 100).toFixed(2)}%`;
     const cap = `x${mode.maxWinX}`;
     const row = new RegExp(
-      `\\| ${mode.name === 'buy-regular' ? 'Feature buy' : mode.name === 'buy-top' ? 'Super buy' : mode.name === 'ante' ? 'Ante' : 'Base'} \\| [^|]+\\| [^|]+\\| [^|]+\\| [^|]+\\|`,
+      `\\| ${mode.name === 'feature' ? 'Feature' : mode.name === 'super' ? 'Super feature' : mode.name === 'ante' ? 'Ante' : 'Base'} \\| [^|]+\\| [^|]+\\| [^|]+\\| [^|]+\\|`,
       'i',
     );
     rules = rules.replace(row, (line) => line.replace(/\| not published \|$/, `| ${rtp} |`).replace(/to be taken from the book|same cap as the book/g, cap));
@@ -203,6 +207,13 @@ try {
 }
 
 const publishedFile = path.join(process.cwd(), 'src', 'lib', 'slots', 'published.ts');
+const existing = await readFile(publishedFile, 'utf8').catch(() => '');
+const priorMatch = existing.match(/export const PUBLISHED: Record<string, PublishedMode\[\] \| undefined> = (\{[\s\S]*\});\s*$/);
+let prior: Record<string, unknown> = {};
+if (priorMatch) {
+  try { prior = JSON.parse(priorMatch[1]); } catch { prior = {}; }
+}
+prior[game.id] = published;
 const body = `export type PublishedMode = {
   name: string;
   cost: number;
@@ -214,7 +225,7 @@ const body = `export type PublishedMode = {
 };
 
 /** Записано scripts/stake-publish.ts. RTP — от весов lookup, не от равных весов симуляции. */
-export const PUBLISHED: Record<string, PublishedMode[] | undefined> = ${JSON.stringify({ [game.id]: published }, null, 2)};
+export const PUBLISHED: Record<string, PublishedMode[] | undefined> = ${JSON.stringify(prior, null, 2)};
 `;
 const temp = `${publishedFile}.tmp`;
 await writeFile(temp, body);

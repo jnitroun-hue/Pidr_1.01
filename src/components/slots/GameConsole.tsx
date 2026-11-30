@@ -91,18 +91,18 @@ export default function GameConsole(props: Props) {
             <small>{props.stakeLabel}</small>
           </button>
           <div className={styles.stake} style={props.replay ? { visibility: 'hidden' } : undefined}>
-            <button type="button" disabled={props.locked || props.replay} onClick={() => props.onBet(1)} aria-label={lang === 'en' ? 'Increase bet' : 'Больше'}>+</button>
-            <button type="button" className={styles.stakeValue} disabled={props.locked} onClick={props.onOpenBets} aria-label={lang === 'en' ? 'Choose bet' : 'Выбрать ставку'}>
+            <button type="button" disabled={props.locked || props.replay} onClick={() => props.onBet(1)} aria-label={lang === 'en' ? (social ? 'Increase play' : 'Increase bet') : 'Больше'}>+</button>
+            <button type="button" className={styles.stakeValue} disabled={props.locked} onClick={props.onOpenBets} aria-label={lang === 'en' ? (social ? 'Choose play size' : 'Choose bet') : 'Выбрать ставку'}>
               <b>{props.stakeLabel}</b>
               <small>{copy.stakeHint}</small>
             </button>
-            <button type="button" disabled={props.locked} onClick={() => props.onBet(-1)} aria-label={lang === 'en' ? 'Decrease bet' : 'Меньше'}>−</button>
+            <button type="button" disabled={props.locked} onClick={() => props.onBet(-1)} aria-label={lang === 'en' ? (social ? 'Decrease play' : 'Decrease bet') : 'Меньше'}>−</button>
             <button
               type="button"
               className={`${styles.maxBet} ${props.atMaxBet ? styles.on : ''}`}
               disabled={props.locked}
               aria-pressed={props.atMaxBet}
-              aria-label={lang === 'ru' ? 'Максимальная ставка' : 'Max bet'}
+              aria-label={lang === 'ru' ? 'Максимальная ставка' : social ? 'Max play' : 'Max bet'}
               onClick={props.onMaxBet}
             >
               {copy.maxBet}

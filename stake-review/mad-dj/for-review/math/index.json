@@ -1,0 +1,37 @@
+{
+  "game": "mad-dj",
+  "modes": [
+    {
+      "name": "base",
+      "cost": 1,
+      "rtp": 0.96493,
+      "maxWin": 856.96,
+      "events": "books_base.jsonl.zst",
+      "weights": "lookUpTable_base.csv"
+    },
+    {
+      "name": "ante",
+      "cost": 1.5,
+      "rtp": 0.96489,
+      "maxWin": 654.26,
+      "events": "books_ante.jsonl.zst",
+      "weights": "lookUpTable_ante.csv"
+    },
+    {
+      "name": "feature",
+      "cost": 100,
+      "rtp": 0.965046,
+      "maxWin": 8000,
+      "events": "books_feature.jsonl.zst",
+      "weights": "lookUpTable_feature.csv"
+    },
+    {
+      "name": "super",
+      "cost": 500,
+      "rtp": 0.965039,
+      "maxWin": 8000,
+      "events": "books_super.jsonl.zst",
+      "weights": "lookUpTable_super.csv"
+    }
+  ]
+}
