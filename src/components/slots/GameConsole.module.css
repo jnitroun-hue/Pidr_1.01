@@ -257,7 +257,7 @@
     0 0 0 2px var(--accent, #f5c518);
 }
 
-@media (max-height: 820px) {
+@media (max-height: 1000px) {
   .shell { padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
   .fit { gap: 6px; }
   .play { grid-template-columns: 72px 1fr 84px; }
