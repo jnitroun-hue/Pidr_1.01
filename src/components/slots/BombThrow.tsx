@@ -1,48 +1,58 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import styles from '@/app/slots/Slots.module.css';
 
 type Cell = { reel: number; row: number };
 
+/** Доля кадра, в которой бомба срывается с руки. Совпадает с deckPresent. */
+const RELEASE = 0.5;
+
+function along(t: number) {
+  if (t < 0.22) return (t / 0.22) * 0.16;
+  return 0.16 + ((t - 0.22) / 0.78) ** 1.7 * 0.84;
+}
+
 function flightFrames(ox: number, oy: number, tx: number, ty: number, arc: number): Keyframe[] {
-  const steps = 16;
+  const steps = 32;
   const frames: Keyframe[] = [];
   for (let step = 0; step <= steps; step += 1) {
     const t = step / steps;
-    const travel = t < 0.12 ? (t / 0.12) * 0.05 : 0.05 + ((t - 0.12) / 0.88) ** 0.78 * 0.95;
-    const lift = Math.sin(Math.min(1, travel) * Math.PI) * arc;
+    const travel = Math.min(1, along(t));
+    const lift = Math.sin(travel * Math.PI) * arc;
     const x = ox + (tx - ox) * travel;
     const y = oy + (ty - oy) * travel - lift;
-    const born = Math.min(1, t / 0.08);
-    const fade = t > 0.94 ? 1 - (t - 0.94) / 0.06 : 1;
+    const fade = t > 0.93 ? 1 - (t - 0.93) / 0.07 : 1;
+    const scale = 0.46 + travel * 0.28 + Math.sin(travel * Math.PI) * 0.34;
     frames.push({
       offset: t,
-      opacity: born * fade,
-      transform: `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${-40 + travel * 420}deg) scale(${0.42 + born * 0.5 + Math.sin(travel * Math.PI) * 0.18})`,
+      opacity: fade,
+      transform: `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${-18 + travel * 640}deg) scale(${scale})`,
     });
   }
   frames[frames.length - 1] = {
     offset: 1,
     opacity: 0,
-    transform: `translate(${tx}px, ${ty}px) translate(-50%, -50%) rotate(18deg) scale(0.94)`,
+    transform: `translate(${tx}px, ${ty}px) translate(-50%, -50%) rotate(28deg) scale(0.86)`,
   };
   return frames;
 }
 
 function shadowFrames(ox: number, oy: number, tx: number, ty: number): Keyframe[] {
-  const steps = 16;
+  const steps = 32;
   const frames: Keyframe[] = [];
   for (let step = 0; step <= steps; step += 1) {
     const t = step / steps;
-    const travel = t < 0.12 ? (t / 0.12) * 0.05 : 0.05 + ((t - 0.12) / 0.88) ** 0.78 * 0.95;
+    const travel = Math.min(1, along(t));
     const x = ox + (tx - ox) * travel;
     const y = oy + (ty - oy) * travel;
-    const height = Math.sin(Math.min(1, travel) * Math.PI);
+    const height = Math.sin(travel * Math.PI);
+    const fade = t > 0.93 ? 1 - (t - 0.93) / 0.07 : 1;
     frames.push({
       offset: t,
-      opacity: (0.28 + (1 - height) * 0.35) * (t > 0.94 ? 1 - (t - 0.94) / 0.06 : 1),
-      transform: `translate(${x}px, ${y + 10}px) translate(-50%, -50%) scale(${0.55 + (1 - height) * 0.55}, ${0.28 + (1 - height) * 0.2})`,
+      opacity: (0.22 + (1 - height) * 0.5) * fade,
+      transform: `translate(${x}px, ${y + 14}px) translate(-50%, -50%) scale(${0.42 + (1 - height) * 0.7}, ${0.22 + (1 - height) * 0.24})`,
     });
   }
   return frames;
@@ -67,15 +77,16 @@ export default function BombThrow({
   const layerRef = useRef<HTMLDivElement>(null);
   const cellsRef = useRef(cells);
   cellsRef.current = cells;
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     const layer = layerRef.current;
-    const stage = layer?.closest('[data-bomb-stage]') as HTMLElement | null;
+    const stage = document.querySelector('[data-bomb-stage]') as HTMLElement | null;
     if (!layer || !stage) return;
     const ordered = [...cellsRef.current].sort((a, b) => a.reel - b.reel || a.row - b.row);
     let cancelled = false;
     let landed = 0;
-    let origin: { x: number; y: number } | null = null;
     const timers: number[] = [];
     const anims: Animation[] = [];
 
@@ -98,20 +109,20 @@ export default function BombThrow({
         }
         const box = layer.getBoundingClientRect();
         const cellBox = target.getBoundingClientRect();
-        if (!origin) {
-          const handBox = hand.getBoundingClientRect();
-          origin = {
-            x: handBox.left + handBox.width / 2 - box.left,
-            y: handBox.top + handBox.height / 2 - box.top,
-          };
-        }
-        const ox = origin.x;
-        const oy = origin.y;
+        const handBox = hand.getBoundingClientRect();
+        const stageBox = stage.getBoundingClientRect();
+        const handOk = handBox.width > 8 && handBox.height > 8;
+        const ox = handOk
+          ? handBox.left + handBox.width / 2 - box.left
+          : stageBox.left + Math.min(120, stageBox.width * 0.16) - box.left;
+        const oy = handOk
+          ? handBox.top + handBox.height / 2 - box.top
+          : stageBox.top + stageBox.height * 0.46 - box.top;
         const tx = cellBox.left + cellBox.width / 2 - box.left;
         const ty = cellBox.top + cellBox.height / 2 - box.top;
         const dist = Math.hypot(tx - ox, ty - oy);
-        const arc = Math.max(42, Math.min(128, dist * 0.22));
-        const duration = (fast ? 540 : 900) + dist * (fast ? 0.14 : 0.26);
+        const arc = Math.max(128, Math.min(280, dist * 0.48));
+        const duration = (fast ? 680 : 980) + dist * (fast ? 0.12 : 0.2);
         const size = Math.min(cellBox.width, cellBox.height) * 0.9;
         node.style.width = `${size}px`;
         node.style.height = `${size}px`;
@@ -135,19 +146,23 @@ export default function BombThrow({
       stage.querySelectorAll('[data-bomb-target]').forEach((el) => el.removeAttribute('data-landed'));
       stage.removeAttribute('data-bombs-live');
     };
-  }, [token, launchMs, gapMs, fast]);
+  }, [token, launchMs, gapMs, fast, mounted]);
 
   const ordered = [...cells].sort((a, b) => a.reel - b.reel || a.row - b.row);
+  if (!mounted) return null;
 
-  return (
+  return createPortal(
     <div ref={layerRef} className={styles.bombFlight} aria-hidden>
       {ordered.map((cell) => (
         <span key={`${token}-${cell.reel}-${cell.row}`}>
           <i className={styles.bombShadow} data-shadow={`${cell.reel}-${cell.row}`} />
-          <img className={styles.bombShot} data-shot={`${cell.reel}-${cell.row}`} src={art} alt="" draggable={false} />
+          <span className={styles.bombShot} data-shot={`${cell.reel}-${cell.row}`}>
+            <img src={art} alt="" draggable={false} />
+          </span>
         </span>
       ))}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -157,7 +172,9 @@ export function bombCascadeDelay(shift?: number[][]) {
 }
 
 export function bombThrowTiming(speed: 'slow' | 'mid' | 'fast') {
-  if (speed === 'fast') return { hurlMs: 620, launchMs: 322, gapMs: 100, holdMs: 1560 };
-  if (speed === 'mid') return { hurlMs: 880, launchMs: 458, gapMs: 150, holdMs: 2140 };
-  return { hurlMs: 1120, launchMs: 582, gapMs: 190, holdMs: 2680 };
+  const beatMs = speed === 'fast' ? 280 : speed === 'mid' ? 460 : 640;
+  const hurlMs = speed === 'fast' ? 820 : speed === 'mid' ? 1120 : 1380;
+  const flightMs = speed === 'fast' ? 860 : speed === 'mid' ? 1120 : 1340;
+  const launchMs = beatMs + Math.round(hurlMs * RELEASE);
+  return { beatMs, hurlMs, launchMs, gapMs: hurlMs, holdMs: launchMs + flightMs + 480 };
 }

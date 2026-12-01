@@ -54,6 +54,7 @@ import {
   type StakeRound,
 } from '@/lib/slots/stakeClient';
 import BombThrow, { bombCascadeDelay, bombThrowTiming } from '@/components/slots/BombThrow';
+import WayThrow from '@/components/slots/WayThrow';
 import GameConsole from '@/components/slots/GameConsole';
 import SlotReel from '@/components/slots/SlotReel';
 import BigWin from '@/components/slots/BigWin';
@@ -611,8 +612,8 @@ function PlayInner() {
       const count = next.grid.reduce((sum, reel) => sum + reel.filter((id) => id === 'bomb').length, 0);
       await wait(timing.holdMs + Math.max(0, count - 1) * timing.gapMs + bombCascadeDelay(motion?.shifts));
     }
-    if (dj && next.label === 'Ways') await wait(920);
-    if (dj && next.label === 'Пластинка') await wait(1700);
+    if (dj && next.label === 'Ways') await wait(1900);
+    if (dj && next.label === 'Пластинка') await wait(3600);
     if (motion?.tumbled.some(Boolean)) {
       const removedPerReel = Array.from({ length: game.reels }, () => 0);
       next.removed?.forEach((cell) => { removedPerReel[cell.reel] += 1; });
@@ -650,7 +651,8 @@ function PlayInner() {
     if (lead) await showCast(lead);
     const bombTiming = bombThrowTiming(live.current.speed);
     const bombCount = head.grid.reduce((sum, reel) => sum + reel.filter((id) => id === 'bomb').length, 0);
-    const featureHold = head.label === 'Пластинка' ? 1700 : head.label === 'Ways' ? 920 : head.label === 'Бомба' ? bombTiming.holdMs + Math.max(0, bombCount - 1) * bombTiming.gapMs : 0;
+    const wayCount = head.grid.reduce((sum, reel) => sum + reel.filter((id) => id === 'way-left' || id === 'way-right').length, 0);
+    const featureHold = head.label === 'Пластинка' ? 3600 : head.label === 'Ways' ? 1700 + Math.max(0, wayCount - 1) * 980 : head.label === 'Бомба' ? bombTiming.holdMs + Math.max(0, bombCount - 1) * bombTiming.gapMs : 0;
     await wait(Math.max(head.win > 0 || boards.length > 1 ? timing.showWin : timing.idle, featureHold));
     for (let index = 1; index < boards.length; index += 1) {
       const board = boards[index];
@@ -1014,6 +1016,14 @@ function PlayInner() {
   const hurl = bombThrowTiming(speed);
   const bombDelay = bombCascadeDelay(shown?.shift);
   const bombToken = bombCells.map((cell) => `${cell.reel}-${cell.row}`).join('.');
+  const wayArrows = game.id === 'mad-dj' && !rolling
+    ? board.grid.flatMap((reel, reelIndex) => reel.flatMap((id, row) => (
+      (id === 'way-left' || id === 'way-right') && board.marks?.some((mark) => mark.kind === 'way' && mark.reel === reelIndex && mark.row === row)
+        ? [{ reel: reelIndex, row, dir: (id === 'way-left' ? -1 : 1) as 1 | -1 }]
+        : []
+    )))
+    : [];
+  const wayToken = wayArrows.map((arrow) => `${arrow.reel}-${arrow.row}-${arrow.dir}`).join('.');
   const replay = launch.kind === 'replay';
 
   if (chrome && (!bootDone || (stakeOn && !stakeReady && !stakeError))) {
@@ -1104,11 +1114,16 @@ function PlayInner() {
           <div
             className={styles.deckHero}
             data-act={cue?.pose === 'throw' ? 'throw' : cue?.pose === 'slash' ? 'slash' : cue?.pose === 'scratch' ? 'scratch' : phase === 'intro' ? 'bonus' : undefined}
-            style={{ ['--hurl-ms' as string]: `${hurl.hurlMs}ms`, ['--hurl-delay' as string]: `${bombDelay}ms` }}
+            style={{
+              ['--hurl-ms' as string]: `${hurl.hurlMs}ms`,
+              ['--hurl-delay' as string]: `${bombDelay + hurl.beatMs}ms`,
+              ['--throws' as string]: String(Math.max(1, bombCells.length)),
+            }}
             aria-hidden
           >
             <div className={styles.deckIdle}>
               <img src="/img/slots/hero-dj-fader-a.png?v=4" alt="" draggable={false} />
+              <i className={styles.platter} data-platter="" />
               <i className={styles.deckEye} style={{ left: '42.7%', top: '21.1%' }} />
               <i className={styles.deckEye} style={{ left: '51.4%', top: '18.6%' }} />
             </div>
@@ -1121,10 +1136,10 @@ function PlayInner() {
               <img src="/img/slots/hero-dj-throw.png?v=4" alt="" draggable={false} />
               <i className={styles.deckEye} style={{ left: '36.1%', top: '22.7%' }} />
               <i className={styles.deckEye} style={{ left: '45.1%', top: '19.5%' }} />
+              <i className={styles.throwHand} data-throw-hand="" />
             </div>
             <div className={styles.deckWind}>
               <img src="/img/slots/hero-dj-raise.png?v=1" alt="" draggable={false} />
-              <i className={styles.throwHand} data-throw-hand="" />
             </div>
           </div>
         ) : heroSrc ? (
@@ -1208,6 +1223,7 @@ function PlayInner() {
             ) : null}
           </div>
         </div>
+        {wayArrows.length ? <WayThrow arrows={wayArrows} token={wayToken} fast={speed === 'fast'} /> : null}
         {bombCells.length ? (
           <BombThrow
             cells={bombCells}

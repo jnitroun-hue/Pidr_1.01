@@ -233,6 +233,8 @@ export default function SlotReel({
               key={`${kind}-${reelIndex}-${row}-${id}`}
               className={classes}
               data-bomb-target={bombIn ? `${reelIndex}-${row}` : undefined}
+              data-way-arrow={wayArrow ? `${reelIndex}-${row}` : undefined}
+              data-way-cut={wayOn && !wayArrow ? `${reelIndex}-${row}` : undefined}
               style={{
                 ['--row' as string]: row,
                 ['--reel' as string]: reelIndex,
@@ -274,23 +276,34 @@ const VINYL_FACE = [2, 3, 5, 8, 10];
 
 /** Пластинка диджея, затем штора с выбранным множителем падает на этот барабан. */
 function VinylPick({ mult }: { mult: number }) {
-  const [dropped, setDropped] = useState(false);
+  const [phase, setPhase] = useState<'rise' | 'spin' | 'curtain'>('rise');
   useEffect(() => {
-    const timer = window.setTimeout(() => setDropped(true), 1500);
-    return () => window.clearTimeout(timer);
+    const spinAt = window.setTimeout(() => setPhase('spin'), 1680);
+    const dropAt = window.setTimeout(() => setPhase('curtain'), 3000);
+    return () => {
+      window.clearTimeout(spinAt);
+      window.clearTimeout(dropAt);
+    };
   }, [mult]);
-  if (dropped) return <DjCurtain mult={mult} />;
+  if (phase === 'curtain') return <DjCurtain mult={mult} />;
   const index = Math.max(0, VINYL_FACE.indexOf(mult));
   const land = 720 - (index * 72 + 36);
   return (
     <div className={styles.vinylCurtain} aria-hidden>
-      <div className={styles.vinylSpin} style={{ ['--land' as string]: `${land}deg` }}>
-        <img src="/img/slots/vinyl-nudge.jpg?v=2" alt="" draggable={false} />
-        {VINYL_FACE.map((value, slice) => (
-          <b key={value} data-win={value === mult ? '' : undefined} style={{ ['--slice' as string]: `${slice * 72 + 36}deg` }}>{`x${value}`}</b>
-        ))}
-      </div>
-      <i className={styles.vinylNeedle} />
+      {phase === 'rise' ? (
+        <div className={styles.nudgeRise}>
+          <img src="/img/slots/hero-dj.png?v=1" alt="" draggable={false} />
+          <b>{`x${mult}`}</b>
+        </div>
+      ) : (
+        <div className={styles.vinylSpin} style={{ ['--land' as string]: `${land}deg` }}>
+          <img src="/img/slots/vinyl-nudge.jpg?v=2" alt="" draggable={false} />
+          {VINYL_FACE.map((value, slice) => (
+            <b key={value} data-win={value === mult ? '' : undefined} style={{ ['--slice' as string]: `${slice * 72 + 36}deg` }}>{`x${value}`}</b>
+          ))}
+        </div>
+      )}
+      {phase === 'spin' ? <i className={styles.vinylNeedle} /> : null}
     </div>
   );
 }

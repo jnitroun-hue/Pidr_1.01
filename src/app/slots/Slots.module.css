@@ -737,31 +737,57 @@
 }
 
 .deckHero[data-act='throw'] .deckIdle {
-  animation: deckCock var(--hurl-ms, 1040ms) linear var(--hurl-delay, 0ms) both;
+  animation: deckCock var(--hurl-ms, 1120ms) linear var(--hurl-delay, 0ms) both;
+}
+
+.deckHero[data-act='throw'] .deckThrow {
+  opacity: 0;
+  animation: deckPresent var(--hurl-ms, 1120ms) linear var(--hurl-delay, 0ms) var(--throws, 1) both;
 }
 
 .deckHero[data-act='throw'] .deckWind {
-  animation: deckHurl var(--hurl-ms, 1040ms) linear var(--hurl-delay, 0ms) both;
+  animation: deckRelease var(--hurl-ms, 1120ms) linear var(--hurl-delay, 0ms) var(--throws, 1) both;
 }
 
 .throwHand {
   position: absolute;
-  left: 68%;
-  top: 7%;
+  left: 69%;
+  top: 25%;
   z-index: 3;
-  width: 14%;
-  height: 12%;
+  width: 15%;
+  height: 13%;
   pointer-events: none;
 }
 
-.deckHero[data-act='slash'] .deckThrow {
+.deckHero[data-act='slash'] .deckIdle {
   opacity: 1;
-  animation: deckSlash 0.72s cubic-bezier(0.16, 0.7, 0.2, 1) both;
+  animation: deckGrab 0.92s cubic-bezier(0.32, 0.72, 0.2, 1) 0.18s both;
 }
 
+.deckHero[data-act='slash'] .deckThrow,
 .deckHero[data-act='scratch'] .deckThrow {
+  opacity: 0;
+  animation: none;
+}
+
+.deckHero[data-act='scratch'] .deckIdle {
   opacity: 1;
-  animation: deckScratch 0.16s linear 9;
+  animation: deckLeft 1.15s ease-in-out infinite;
+}
+
+.deckHero[data-act='scratch'] {
+  transform-origin: 50% 86%;
+  animation: deckUnder 0.95s cubic-bezier(0.45, 0.02, 0.72, 0.4) 0.22s both;
+}
+
+.platter {
+  position: absolute;
+  left: 58%;
+  top: 84%;
+  z-index: 3;
+  width: 16%;
+  height: 8%;
+  pointer-events: none;
 }
 
 .deckHero[data-act='bonus'] .deckThrow {
@@ -789,23 +815,46 @@
   100% { opacity: 1; transform: rotate(4deg) translateX(8%); }
 }
 
+@keyframes deckGrab {
+  0%, 14% { transform: translateX(-3%); }
+  36% { transform: translateY(9%) rotate(7deg) scale(1.02); }
+  50% { transform: translate(-6%, -8%) rotate(-16deg); }
+  68% { transform: translate(20%, -12%) rotate(18deg) scale(1.05); }
+  100% { transform: translate(5%, 0) rotate(2deg); }
+}
+
+@keyframes deckUnder {
+  0% { clip-path: inset(0 0 0 0); transform: translateY(0) scaleY(1); }
+  24% { clip-path: inset(0 0 0 0); transform: translateY(8%) scaleY(0.9); }
+  100% { clip-path: inset(58% 0 0 0); transform: translateY(5%) scaleY(0.96); }
+}
+
 @keyframes deckScratch {
   0%, 100% { opacity: 1; transform: translateX(-5%) rotate(-4deg); }
   50% { opacity: 1; transform: translateX(6%) rotate(4deg); }
 }
 
 @keyframes deckCock {
-  0% { opacity: 1; transform: translateX(-3%); }
-  34% { opacity: 1; transform: translate(-9%, 2%) rotate(-12deg); }
-  52% { opacity: 0; transform: translate(2%, -4%) rotate(6deg); }
-  100% { opacity: 0; transform: translate(6%, 0); }
+  0%, 18% { opacity: 1; transform: translateX(-3%); }
+  34% { opacity: 0; transform: translate(-6%, 2%) rotate(-8deg); }
+  100% { opacity: 0; transform: translate(-6%, 2%); }
 }
 
-@keyframes deckHurl {
-  0%, 30% { opacity: 0; transform: rotate(-18deg) translate(-14%, 5%); }
-  46% { opacity: 1; transform: rotate(-4deg) translate(2%, -4%) scale(1.03); }
-  52% { opacity: 1; transform: rotate(14deg) translate(22%, -10%) scale(1.08); }
-  100% { opacity: 1; transform: rotate(3deg) translate(8%, 0) scale(1); }
+@keyframes deckPresent {
+  0%, 8% { opacity: 0; transform: translate(10%, 8%) rotate(10deg) scale(0.96); }
+  16% { opacity: 1; transform: translate(2%, 2%) rotate(2deg) scale(1); }
+  34% { opacity: 1; transform: translate(-14%, 8%) rotate(-20deg) scale(1.03); }
+  44% { opacity: 1; transform: translate(-16%, 10%) rotate(-22deg) scale(1.04); }
+  50% { opacity: 1; transform: translate(20%, -12%) rotate(14deg) scale(1.08); }
+  58% { opacity: 0; transform: translate(28%, -16%) rotate(18deg) scale(1.1); }
+  100% { opacity: 0; transform: translate(8%, 0) rotate(2deg); }
+}
+
+@keyframes deckRelease {
+  0%, 46% { opacity: 0; transform: translate(-8%, 6%) rotate(-16deg); }
+  52% { opacity: 1; transform: translate(22%, -14%) rotate(16deg) scale(1.06); }
+  68% { opacity: 1; transform: translate(10%, -2%) rotate(6deg) scale(1.02); }
+  100% { opacity: 1; transform: translate(4%, 0) rotate(1deg) scale(1); }
 }
 
 @keyframes deckLift {
@@ -1673,14 +1722,9 @@
 }
 
 .bombFlight {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 8;
-  grid-column: 1 / -1;
-  grid-row: 1 / -1;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
   pointer-events: none;
   overflow: visible;
 }
@@ -1693,10 +1737,19 @@
   width: 64px;
   height: 64px;
   opacity: 0;
-  object-fit: cover;
-  border-radius: 16%;
+  border-radius: 50%;
+  overflow: hidden;
   pointer-events: none;
-  filter: drop-shadow(0 12px 8px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 8px #fff) drop-shadow(0 0 14px #ff2d55) drop-shadow(0 0 22px #e879f9);
+  filter: drop-shadow(0 16px 8px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 10px #ff2d55) drop-shadow(0 0 18px #e879f9);
+}
+
+.bombShot img {
+  display: block;
+  width: 148%;
+  height: 148%;
+  margin: -24%;
+  object-fit: cover;
+  pointer-events: none;
 }
 
 .bombShadow {
@@ -1893,15 +1946,26 @@
   position: absolute;
   left: -8%;
   right: -8%;
-  top: 42%;
-  height: 16%;
+  top: 46%;
+  height: 8%;
   z-index: 6;
   border-radius: 99px;
   background: linear-gradient(90deg, transparent, #fff, #67e8f9, #e879f9, transparent);
   box-shadow: 0 0 12px #e879f9;
   transform: scaleX(0);
   transform-origin: left center;
-  animation: waySlice 0.42s ease-out 0.28s forwards;
+  opacity: 0;
+}
+
+.wayCut[data-sliced]::after,
+.wayArrow[data-sliced]::after {
+  opacity: 1;
+  animation: waySlice 0.28s ease-out forwards;
+}
+
+.wayCut[data-sliced] > img,
+.wayArrow[data-sliced] > img {
+  animation: halfSplit 0.42s cubic-bezier(0.16, 0.8, 0.28, 1) forwards;
 }
 
 .wayLeft.wayCut::after {
@@ -1910,17 +1974,7 @@
 }
 
 .wayBlade {
-  position: absolute;
-  left: 18%;
-  right: 18%;
-  top: 38%;
-  height: 24%;
-  z-index: 7;
-  border-radius: 99px;
-  background: linear-gradient(90deg, transparent, #fff 30%, #67e8f9);
-  box-shadow: 0 0 16px #e879f9;
-  animation: wayFly 0.55s cubic-bezier(0.16, 0.7, 0.2, 1) both;
-  pointer-events: none;
+  display: none;
 }
 
 .wayBladeLeft {
@@ -1931,6 +1985,86 @@
 @keyframes waySlice {
   from { transform: scaleX(0); opacity: 1; }
   to { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes halfSplit {
+  0% { transform: none; filter: none; clip-path: inset(0); }
+  28% { filter: brightness(2.5); }
+  100% { transform: translateY(-16%) rotate(-6deg); clip-path: inset(0 0 48% 0); filter: brightness(1.25); opacity: 0.35; }
+}
+
+.wayFlight {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.wayDisc {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 54px;
+  height: 54px;
+  opacity: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  filter: drop-shadow(0 12px 8px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 12px #e879f9);
+}
+
+.wayDisc img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.nudgeRise {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  width: calc(var(--cell) * 1.25);
+  height: calc(var(--cell) * 1.85);
+  animation: nudgePop 0.86s cubic-bezier(0.16, 0.84, 0.28, 1.12) 0.78s both;
+}
+
+.nudgeRise img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 16%;
+  border-radius: 18px;
+  box-shadow: 0 14px 18px rgba(0, 0, 0, 0.55), 0 0 16px rgba(232, 121, 249, 0.45);
+}
+
+.nudgeRise b {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  margin: 0;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: calc(var(--cell) * 0.62);
+  line-height: 1;
+  color: #fff36a;
+  text-shadow: 0 2px 0 #3b0764, 0 0 12px #e879f9;
+  transform: translateX(-50%) scale(0.2);
+  opacity: 0;
+  animation: multSlam 0.38s cubic-bezier(0.16, 0.9, 0.3, 1.35) 1.2s forwards;
+}
+
+@keyframes nudgePop {
+  0% { transform: translate(-50%, 70%) scale(0.55); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+@keyframes multSlam {
+  0% { transform: translateX(-50%) scale(0.2); opacity: 0; }
+  70% { transform: translateX(-50%) scale(1.18); opacity: 1; }
+  100% { transform: translateX(-50%) scale(1); opacity: 1; }
 }
 
 @keyframes wayFly {
@@ -3378,6 +3512,14 @@
 @media (max-width: 980px) {
   .stageDj .deckHero,
   .stageMust .hero { display: none; }
+  .stageDj .deckHero[data-act='throw'],
+  .stageDj .deckHero[data-act='slash'],
+  .stageDj .deckHero[data-act='scratch'] {
+    display: block;
+    width: min(42vw, 210px);
+    height: min(70%, 460px);
+    z-index: 5;
+  }
 }
 
 @media (max-width: 860px) {
