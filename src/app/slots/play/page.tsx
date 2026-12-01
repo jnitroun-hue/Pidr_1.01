@@ -1228,7 +1228,7 @@ function PlayInner() {
           <BombThrow
             cells={bombCells}
             token={bombToken}
-            art="/img/slots/sym-bomb-dj.jpg?v=5"
+            art="/img/slots/clear/sym-bomb-dj.jpg?v=2"
             launchMs={hurl.launchMs + bombDelay}
             gapMs={hurl.gapMs}
             fast={speed === 'fast'}

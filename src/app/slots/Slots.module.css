@@ -613,17 +613,17 @@
 .stageDj .board,
 .stageMust .board {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-end;
+  justify-content: flex-end;
   position: relative;
-  overflow: hidden;
-  padding: 0 6px;
+  overflow: visible;
+  padding: 0 8px 0 0;
   --plaque: 78px;
-  --hero-col: clamp(108px, 16vw, 220px);
+  --hero-col: clamp(108px, 18vw, 240px);
   --cell: clamp(
     34px,
     min(
-      calc((100cqw - 10px) / var(--reels) - var(--reel-gap)),
+      calc((100cqw - var(--hero-col) - 16px) / var(--reels) - var(--reel-gap)),
       calc((100cqh - var(--plaque) - 2px) / var(--rows) - 2px)
     ),
     210px
@@ -632,9 +632,10 @@
 
 .stageDj .frameWrap,
 .stageMust .frameWrap {
-  margin-inline: auto;
-  z-index: 1;
-  max-width: 100%;
+  position: relative;
+  z-index: 3;
+  margin: 0 4px 0 auto;
+  max-width: calc(100% - var(--hero-col));
 }
 
 .stageDj .deckHero {
@@ -642,9 +643,9 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  z-index: 2;
+  z-index: 1;
   width: var(--hero-col);
-  height: min(92%, 640px);
+  height: min(88%, 620px);
   margin: 0;
   pointer-events: none;
   overflow: visible;
@@ -654,7 +655,7 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  z-index: 2;
+  z-index: 1;
   height: min(78%, 460px);
   width: auto;
   max-width: min(18vw, 210px);
@@ -710,11 +711,14 @@
 }
 
 .deckIdle {
-  animation: deckLeft 1.15s ease-in-out infinite;
+  opacity: 1;
+  animation: deckBob 2.6s ease-in-out infinite;
 }
 
 .deckSlide {
-  animation: deckRight 1.15s ease-in-out infinite;
+  visibility: hidden;
+  opacity: 0;
+  animation: none;
 }
 
 .deckThrow {
@@ -772,12 +776,12 @@
 
 .deckHero[data-act='scratch'] .deckIdle {
   opacity: 1;
-  animation: deckLeft 1.15s ease-in-out infinite;
+  animation: none;
 }
 
 .deckHero[data-act='scratch'] {
-  transform-origin: 50% 86%;
-  animation: deckUnder 0.95s cubic-bezier(0.45, 0.02, 0.72, 0.4) 0.22s both;
+  transform-origin: 50% 100%;
+  animation: deckDuck 1.35s ease-in-out 0.15s both;
 }
 
 .platter {
@@ -823,10 +827,16 @@
   100% { transform: translate(5%, 0) rotate(2deg); }
 }
 
-@keyframes deckUnder {
-  0% { clip-path: inset(0 0 0 0); transform: translateY(0) scaleY(1); }
-  24% { clip-path: inset(0 0 0 0); transform: translateY(8%) scaleY(0.9); }
-  100% { clip-path: inset(58% 0 0 0); transform: translateY(5%) scaleY(0.96); }
+@keyframes deckBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.6%); }
+}
+
+@keyframes deckDuck {
+  0% { transform: translateY(0); }
+  38% { transform: translateY(34%); }
+  68% { transform: translateY(34%); }
+  100% { transform: translateY(0); }
 }
 
 @keyframes deckScratch {
@@ -841,13 +851,10 @@
 }
 
 @keyframes deckPresent {
-  0%, 8% { opacity: 0; transform: translate(10%, 8%) rotate(10deg) scale(0.96); }
-  16% { opacity: 1; transform: translate(2%, 2%) rotate(2deg) scale(1); }
-  34% { opacity: 1; transform: translate(-14%, 8%) rotate(-20deg) scale(1.03); }
-  44% { opacity: 1; transform: translate(-16%, 10%) rotate(-22deg) scale(1.04); }
-  50% { opacity: 1; transform: translate(20%, -12%) rotate(14deg) scale(1.08); }
-  58% { opacity: 0; transform: translate(28%, -16%) rotate(18deg) scale(1.1); }
-  100% { opacity: 0; transform: translate(8%, 0) rotate(2deg); }
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+  28% { opacity: 1; transform: translate(-8%, 5%) rotate(-12deg); }
+  46% { opacity: 1; transform: translate(10%, -4%) rotate(8deg); }
+  100% { opacity: 1; transform: translate(2%, 0) rotate(1deg); }
 }
 
 @keyframes deckRelease {
@@ -1450,7 +1457,16 @@
 .frame[data-skin='fairy-glade'] .hot img { box-shadow: 0 0 0 3px #f0abfc, 0 0 18px #e879f9; }
 .frame[data-skin='ash-dragon'] .hot img { box-shadow: 0 0 0 3px #fdba74, 0 0 18px #f97316; }
 .frame[data-skin='frost-queen'] .hot img { box-shadow: 0 0 0 3px #bae6fd, 0 0 18px #38bdf8; }
-.frame[data-skin='mad-dj'] .hot img { box-shadow: 0 0 0 3px #f0abfc, 0 0 18px #22d3ee; }
+.frame[data-skin='mad-dj'] .reelWindow {
+  background: #3a2460;
+  box-shadow: inset 0 0 0 1px rgba(232, 121, 249, 0.45), inset 0 8px 14px rgba(0, 0, 0, 0.35);
+}
+
+.frame[data-skin='mad-dj'] .reelWindow::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 18%, transparent 80%, rgba(20, 8, 40, 0.28));
+}
+
+.frame[data-skin='mad-dj'] .hot img { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #22d3ee, 0 0 22px #e879f9; }
 .frame[data-skin='hex-vault'] .hot img { box-shadow: 0 0 0 3px #fdba74, 0 0 18px #fb923c; }
 .frame[data-skin='limitless-city'] .hot img { box-shadow: 0 0 0 3px #fda4af, 0 0 18px #fb7185; }
 
@@ -3510,15 +3526,13 @@
 }
 
 @media (max-width: 980px) {
-  .stageDj .deckHero,
   .stageMust .hero { display: none; }
-  .stageDj .deckHero[data-act='throw'],
-  .stageDj .deckHero[data-act='slash'],
-  .stageDj .deckHero[data-act='scratch'] {
+  .stageDj .board { --hero-col: 92px; }
+  .stageDj .deckHero {
     display: block;
-    width: min(42vw, 210px);
-    height: min(70%, 460px);
-    z-index: 5;
+    width: 92px;
+    height: 46%;
+    z-index: 1;
   }
 }
 

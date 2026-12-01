@@ -298,53 +298,176 @@
   50% { box-shadow: 0 0 18px rgba(255, 214, 102, 0.72), inset 0 0 0 1px rgba(255, 236, 180, 0.7); }
 }
 
+.shell[data-skin='golden-must'] {
+  color: #fff4d2;
+  background:
+    radial-gradient(80% 60% at 50% 0%, rgba(255, 214, 120, 0.16), transparent 46%),
+    linear-gradient(180deg, #5a3a14 0%, #2a180c 7%, #120c08 28%, #070504 100%);
+  border-top: 0;
+  box-shadow:
+    inset 0 1px 0 #fff1c2,
+    inset 0 4px 0 #8a5a16,
+    inset 0 5px 0 #3a2208,
+    0 -22px 48px rgba(0, 0, 0, 0.5);
+}
+
+.shell[data-skin='golden-must']::before {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #fff6d0, #f5c518 50%, #fff6d0, transparent);
+  box-shadow: 0 0 12px #f5c518;
+}
+
+.shell[data-skin='golden-must'] .meter { gap: 8px; }
+
 .shell[data-skin='golden-must'] .meter span {
   opacity: 1;
-  color: #ffe7a8;
-  border-radius: 8px;
-  box-shadow: none;
-  background: #140c08 url('/img/slots/key-rect.jpg') center / 100% 100% no-repeat;
+  min-height: 58px;
+  padding: 6px 8px 7px;
+  border-radius: 12px;
+  color: #f3dd9a;
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(255, 226, 150, 0.2), transparent 48%),
+    linear-gradient(180deg, #24180c, #090704 55%);
+  box-shadow:
+    inset 0 0 0 1px #f6de8a,
+    inset 0 0 0 4px #2a1808,
+    inset 0 0 0 5px #a67c2d,
+    inset 0 14px 18px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(255, 236, 180, 0.28);
 }
 
-.shell[data-skin='golden-must'] .tools button,
-.shell[data-skin='golden-must'] .stake > button,
-.shell[data-skin='golden-must'] .stakeValue {
-  border: 0;
-  color: #3a2208;
-  background: transparent url('/img/slots/ui/must-chip.png') center / 100% 100% no-repeat;
-  box-shadow: none;
+.shell[data-skin='golden-must'] .meter b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  color: #ffe7a0;
+  text-shadow: 0 0 10px rgba(245, 197, 24, 0.55), 0 1px 0 #3a2208;
 }
 
-.shell[data-skin='golden-must'] .tools button.on {
-  color: #1c1004 !important;
-  filter: brightness(1.15);
+.shell[data-skin='golden-must'] .hot {
+  box-shadow:
+    inset 0 0 0 1px #fff1b8,
+    inset 0 0 0 4px #3a2208,
+    inset 0 0 0 5px #f5c518,
+    inset 0 14px 18px rgba(0, 0, 0, 0.55),
+    0 0 22px rgba(245, 197, 24, 0.55);
 }
+
+.shell[data-skin='golden-must'] .hot b { color: #fff8d4; }
 
 .shell[data-skin='golden-must'] .spin {
+  width: 112px;
+  height: 112px;
   color: #3a2208;
-  background: transparent url('/img/slots/ui/must-spin.png') center / 100% 100% no-repeat;
-  box-shadow: 0 10px 0 rgba(0, 0, 0, 0.35);
-  animation: mustPulse 2.2s ease-in-out infinite;
+  background:
+    radial-gradient(circle at 50% 22%, #fffceb 0 8%, #ffe08a 22%, #f5c518 46%, #c2410c 74%, #6b2a08 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.75),
+    0 0 0 6px #140c08,
+    0 0 0 9px #f6de8a,
+    0 0 0 12px #6b4210,
+    0 0 0 15px #140c08,
+    0 12px 0 #1a0c06,
+    0 0 28px rgba(245, 197, 24, 0.4);
+  animation: mustPulse 2.4s ease-in-out infinite;
+}
+
+.shell[data-skin='golden-must'] .spin::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent 46%);
+  pointer-events: none;
 }
 
 .shell[data-skin='golden-must'] .spin b,
-.shell[data-skin='golden-must'] .spin small,
-.shell[data-skin='golden-must'] .buy b,
-.shell[data-skin='golden-must'] .buy small,
-.shell[data-skin='golden-must'] .tools b,
-.shell[data-skin='golden-must'] .tools small {
+.shell[data-skin='golden-must'] .spin small { color: #3a2208; text-shadow: 0 1px 0 rgba(255, 248, 220, 0.7); }
+.shell[data-skin='golden-must'] .spin b { font-size: 13px; letter-spacing: 0.12em; }
+.shell[data-skin='golden-must'] .spin small { font-size: 20px; }
+
+.buy[data-skin='golden-must'] {
+  width: 92px;
+  height: 92px;
+  border-radius: 18px;
   color: #3a2208;
-  text-shadow: 0 1px 0 rgba(255, 248, 220, 0.55);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45), transparent 32%),
+    linear-gradient(180deg, #fff1b8, #f5c518 42%, #b45309 78%, #6b2a08);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 0 0 2px #6b4210,
+    0 8px 0 #1a0c06,
+    0 0 16px rgba(245, 197, 24, 0.35);
+}
+
+.shell[data-skin='golden-must'] .buy b,
+.shell[data-skin='golden-must'] .buy small { color: #3a2208; text-shadow: 0 1px 0 rgba(255, 248, 220, 0.55); }
+
+.shell[data-skin='golden-must'] .stake {
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, #5a3a14, #1a1008 28%, #0c0804);
+  box-shadow:
+    inset 0 1px 0 #f6de8a,
+    inset 0 0 0 1px #a67c2d,
+    inset 0 0 0 5px #1a1008,
+    0 8px 0 rgba(0, 0, 0, 0.4);
 }
 
 .shell[data-skin='golden-must'] .stake > button,
-.shell[data-skin='golden-must'] .stakeValue,
-.shell[data-skin='golden-must'] .stakeValue b,
-.shell[data-skin='golden-must'] .stakeValue small {
-  color: #3a2208 !important;
+.shell[data-skin='golden-must'] .stakeValue {
+  background: transparent;
+  color: #ffe7a0;
+  box-shadow: none;
 }
 
-.buy[data-skin='golden-must'] { background: transparent url('/img/slots/ui/must-buy.png') center / 100% 100% no-repeat; color: #3a2208; border-radius: 50%; }
+.shell[data-skin='golden-must'] .stakeValue {
+  margin: 0 6px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #1a1208, #070504) !important;
+  box-shadow: inset 0 0 0 1px #a67c2d, inset 0 8px 10px rgba(0, 0, 0, 0.55);
+}
+
+.shell[data-skin='golden-must'] .stakeValue b,
+.shell[data-skin='golden-must'] .stakeValue small { color: #ffe7a0 !important; }
+
+.shell[data-skin='golden-must'] .maxBet {
+  color: #3a2208;
+  background: linear-gradient(180deg, #fff6d0, #f5c518 46%, #b45309);
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 #3a2208;
+}
+
+.shell[data-skin='golden-must'] .tools { gap: 8px; }
+
+.shell[data-skin='golden-must'] .tools button {
+  min-height: 58px;
+  border-radius: 14px;
+  color: #ffe7a0;
+  background:
+    linear-gradient(180deg, rgba(255, 236, 180, 0.2), transparent 36%),
+    linear-gradient(180deg, #3a2812, #120c08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 180, 0.45),
+    inset 0 0 0 1px #a16207,
+    0 5px 0 #140c08;
+}
+
+.shell[data-skin='golden-must'] .tools b,
+.shell[data-skin='golden-must'] .tools small { color: #ffe7a0; text-shadow: none; }
+
+.shell[data-skin='golden-must'] .tools button.on {
+  color: #3a2208 !important;
+  background: linear-gradient(180deg, #fff6d0, #f5c518 48%, #b45309) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 5px 0 #3a2208, 0 0 16px rgba(245, 197, 24, 0.4) !important;
+}
+
+.shell[data-skin='golden-must'] .tools button.on b,
+.shell[data-skin='golden-must'] .tools button.on small { color: #3a2208; }
 .buy[data-skin='hex-vault'] { background: #431407; color: #ffedd5; border-radius: 8px; box-shadow: inset 0 0 0 3px #fb923c; }
 .buy[data-skin='oak-fortune'] { background: #14532d; color: #d9f99d; border-radius: 14px 26px; }
 .buy[data-skin='neon-river'] { background: #083344; color: #a5f3fc; box-shadow: 0 0 0 2px #22d3ee, 0 0 14px rgba(34, 211, 238, 0.7); }
@@ -353,29 +476,166 @@
 .buy[data-skin='fairy-glade'] { background: #581c87; color: #fae8ff; border-radius: 28px; }
 .buy[data-skin='ash-dragon'] { background: linear-gradient(180deg, #9a3412, #431407); color: #ffedd5; }
 .buy[data-skin='frost-queen'] { background: #0c4a6e; color: #e0f2fe; border-radius: 22px; }
-.buy[data-skin='mad-dj'] { background: transparent url('/img/slots/ui/dj-buy.png') center / 100% 100% no-repeat; color: #fae8ff; border-radius: 50%; box-shadow: 0 0 16px rgba(34, 211, 238, 0.35); }
+.shell[data-skin='mad-dj'] {
+  color: #fae8ff;
+  background:
+    radial-gradient(70% 80% at 15% 0%, rgba(232, 121, 249, 0.28), transparent 42%),
+    radial-gradient(60% 80% at 90% 0%, rgba(34, 211, 238, 0.22), transparent 40%),
+    linear-gradient(180deg, #2a1040 0%, #140818 16%, #07010f 100%);
+  border-top: 0;
+  box-shadow:
+    inset 0 1px 0 #f5d0fe,
+    inset 0 3px 0 #6d28d9,
+    inset 0 4px 0 #120818,
+    0 -22px 48px rgba(0, 0, 0, 0.55);
+}
+
+.shell[data-skin='mad-dj']::before {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #22d3ee, #e879f9 50%, #22d3ee, transparent);
+  box-shadow: 0 0 14px #e879f9;
+}
+
+.shell[data-skin='mad-dj'] .meter span {
+  opacity: 1;
+  min-height: 58px;
+  padding: 6px 8px 7px;
+  border-radius: 14px;
+  color: #f5d0fe;
+  background:
+    linear-gradient(180deg, rgba(232, 121, 249, 0.16), transparent 40%),
+    linear-gradient(180deg, #1a0a28, #07010f 60%);
+  box-shadow:
+    inset 0 0 0 1px rgba(245, 208, 254, 0.7),
+    inset 0 0 0 4px #120818,
+    inset 0 0 0 5px #7c3aed,
+    inset 0 12px 16px rgba(0, 0, 0, 0.7),
+    0 0 16px rgba(232, 121, 249, 0.18);
+}
+
+.shell[data-skin='mad-dj'] .meter b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-shadow: 0 0 10px #e879f9, 0 0 18px rgba(34, 211, 238, 0.45);
+}
+
+.shell[data-skin='mad-dj'] .hot {
+  box-shadow:
+    inset 0 0 0 1px #fff,
+    inset 0 0 0 4px #120818,
+    inset 0 0 0 5px #22d3ee,
+    0 0 22px rgba(34, 211, 238, 0.45);
+}
 
 .shell[data-skin='mad-dj'] .spin {
-  color: #fae8ff;
-  background: transparent url('/img/slots/ui/dj-spin.png') center / 100% 100% no-repeat;
-  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.45), 0 0 18px rgba(232, 121, 249, 0.45);
+  width: 112px;
+  height: 112px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 50% 22%, #fff 0 6%, #f0abfc 20%, #e879f9 42%, #6d28d9 70%, #1e0a30 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.7),
+    0 0 0 6px #07010f,
+    0 0 0 8px #22d3ee,
+    0 0 0 12px #e879f9,
+    0 0 0 15px #07010f,
+    0 12px 0 #07010f,
+    0 0 28px rgba(232, 121, 249, 0.65);
+}
+
+.shell[data-skin='mad-dj'] .spin::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), transparent 42%);
+  pointer-events: none;
 }
 
 .shell[data-skin='mad-dj'] .spin b,
 .shell[data-skin='mad-dj'] .spin small {
-  color: #fae8ff;
-  text-shadow: 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, 0.85);
+  color: #fff;
+  text-shadow: 0 2px 0 #4c1d95, 0 0 8px rgba(0, 0, 0, 0.45);
 }
 
-.shell[data-skin='mad-dj'] .tools button,
+.shell[data-skin='mad-dj'] .spin b { font-size: 13px; letter-spacing: 0.16em; }
+.shell[data-skin='mad-dj'] .spin small { font-size: 20px; }
+
+.buy[data-skin='mad-dj'] {
+  width: 92px;
+  height: 92px;
+  border-radius: 18px;
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 34%),
+    linear-gradient(180deg, #f0abfc, #e879f9 40%, #7c3aed 76%, #2e1064);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 0 0 2px #22d3ee,
+    0 8px 0 #07010f,
+    0 0 18px rgba(232, 121, 249, 0.5);
+}
+
+.shell[data-skin='mad-dj'] .stake {
+  border-radius: 16px;
+  background: linear-gradient(180deg, #3b1764, #120818 30%, #07010f);
+  box-shadow:
+    inset 0 1px 0 #f5d0fe,
+    inset 0 0 0 1px #e879f9,
+    inset 0 0 0 5px #120818,
+    0 0 16px rgba(34, 211, 238, 0.25),
+    0 8px 0 rgba(0, 0, 0, 0.45);
+}
+
 .shell[data-skin='mad-dj'] .stake > button,
 .shell[data-skin='mad-dj'] .stakeValue {
+  background: transparent;
   color: #fae8ff;
-  border: 0;
-  background: transparent url('/img/slots/ui/dj-chip.png') center / 100% 100% no-repeat;
-  box-shadow: 0 0 12px rgba(34, 211, 238, 0.22);
+  box-shadow: none;
+}
+
+.shell[data-skin='mad-dj'] .stakeValue {
+  margin: 0 6px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #1a0a28, #07010f) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 121, 249, 0.7), inset 0 8px 12px rgba(0, 0, 0, 0.6);
+}
+
+.shell[data-skin='mad-dj'] .stakeValue b,
+.shell[data-skin='mad-dj'] .stakeValue small { color: #fff !important; text-shadow: 0 0 8px #e879f9; }
+
+.shell[data-skin='mad-dj'] .maxBet {
+  color: #1a0a24;
+  background: linear-gradient(180deg, #fae8ff, #e879f9 46%, #7c3aed);
+  box-shadow: inset 0 1px 0 #fff, 0 0 12px rgba(34, 211, 238, 0.45);
+}
+
+.shell[data-skin='mad-dj'] .tools button {
+  min-height: 58px;
+  border-radius: 14px;
+  color: #fae8ff;
+  background:
+    linear-gradient(180deg, rgba(245, 208, 254, 0.16), transparent 40%),
+    linear-gradient(180deg, #2a1040, #0c0414);
+  box-shadow:
+    inset 0 1px 0 rgba(245, 208, 254, 0.4),
+    inset 0 0 0 1px rgba(232, 121, 249, 0.7),
+    0 5px 0 #07010f,
+    0 0 12px rgba(124, 58, 237, 0.25);
 }
 
 .shell[data-skin='mad-dj'] .tools button.on {
-  box-shadow: inset 0 0 0 2px #22d3ee, 0 0 14px rgba(34, 211, 238, 0.55);
+  color: #1a0a24 !important;
+  background: linear-gradient(180deg, #fff, #e879f9 42%, #22d3ee) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 5px 0 #07010f, 0 0 16px rgba(34, 211, 238, 0.65) !important;
 }
+
+.shell[data-skin='mad-dj'] .tools button.on b,
+.shell[data-skin='mad-dj'] .tools button.on small,
+.shell[data-skin='mad-dj'] .tools button.on svg { color: #1a0a24; fill: #1a0a24; }
