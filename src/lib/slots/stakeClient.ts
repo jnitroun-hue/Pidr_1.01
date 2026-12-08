@@ -32,7 +32,14 @@ export type StakeConfig = {
   currency: string;
   betLevels: number[];
   defaultBet: number;
-  social: boolean;
+  displayNetPosition: boolean;
+  displaySessionTimer: boolean;
+  displayRtp: boolean;
+  disableSpacebar: boolean;
+  disableTurbo: boolean;
+  disableSuperTurbo: boolean;
+  minimumRoundDuration: number;
+  gameModes?: { mode: string; costMultiplier: number }[];
   allowAuto: boolean;
   allowBuy: boolean;
   balance: number;
@@ -41,7 +48,8 @@ export type StakeConfig = {
 
 export type StakeRound = {
   events: BookEvent[];
-  payoutMultiplier: number;
+  payout: number;
+  costMultiplier: number;
   baseBet: number;
   mode: string;
   active: boolean;
@@ -63,10 +71,10 @@ function originOf(raw: string): string | null {
   }
 }
 
-export function readStakeLaunch(params: URLSearchParams): StakeLaunch {
+export function readStakeLaunch(params: URLSearchParams, requireRgs = false): StakeLaunch {
   const replay = params.get('replay') === 'true' || params.get('replay') === '1';
   const rgsRaw = params.get('rgs_url');
-  if (rgsRaw === null && !replay) return { kind: 'local' };
+  if (rgsRaw === null && !replay && !requireRgs) return { kind: 'local' };
   const rgsUrl = rgsRaw ? originOf(rgsRaw) : null;
   if (!rgsUrl) return { kind: 'error', message: 'The game server address is invalid.' };
   const lang = params.get('lang') || params.get('language') || 'en';
@@ -86,7 +94,8 @@ export function readStakeLaunch(params: URLSearchParams): StakeLaunch {
       version,
       mode,
       event,
-      amount: Number(params.get('amount') || 0) / STAKE_AMOUNT || 1,
+      amount: Number.isSafeInteger(Number(params.get('amount'))) && Number(params.get('amount')) > 0
+        ? Number(params.get('amount')) / STAKE_AMOUNT : 1,
       currency: (params.get('currency') || 'USD').toUpperCase(),
       replay: true,
     };
@@ -137,12 +146,25 @@ function eventsOf(state: unknown): BookEvent[] {
 function roundOf(raw: Record<string, unknown> | null | undefined, fallbackBet: number): StakeRound | null {
   if (!raw) return null;
   const mode = String(raw.mode ?? 'base');
-  const cost = mode === 'super' || mode === 'buy-top' ? 500 : mode === 'feature' || mode === 'buy-regular' ? 100 : mode === 'ante' ? 1.5 : 1;
   const amount = Number(raw.amount ?? 0);
-  const baseBet = amount > 0 ? (amount / STAKE_AMOUNT) / cost : fallbackBet;
+  const baseBet = amount > 0 ? amount / STAKE_AMOUNT : fallbackBet;
+  const payout = raw.payout == null
+    ? Number(raw.payoutMultiplier) * baseBet
+    : Number(raw.payout) / STAKE_AMOUNT;
+  if (!Number.isFinite(payout) || payout < 0) throw new Error('Invalid round payout.');
+  const events = eventsOf(raw.state);
+  const finalWin = events.at(-1);
+  if (!Number.isFinite(baseBet) || baseBet <= 0 || !finalWin || finalWin.type !== 'finalWin') {
+    throw new Error('The game server sent an incomplete round. Reload to recover it.');
+  }
+  const expectedPayout = Number(finalWin.amount) / 100 * baseBet;
+  if (!Number.isFinite(expectedPayout) || Math.abs(expectedPayout - payout) > 1 / STAKE_AMOUNT) {
+    throw new Error('The round result could not be verified. Reload to recover it.');
+  }
   return {
-    events: eventsOf(raw.state),
-    payoutMultiplier: Number(raw.payoutMultiplier ?? 0),
+    events,
+    payout,
+    costMultiplier: Number(raw.costMultiplier ?? 1),
     baseBet,
     mode,
     active: raw.active !== false,
@@ -156,17 +178,25 @@ export async function stakeAuthenticate(launch: Extract<StakeLaunch, { kind: 'pl
   const balance = (data.balance ?? {}) as { amount?: number; currency?: string };
   const config = (data.config ?? {}) as {
     betLevels?: number[];
+    minBet?: number;
+    maxBet?: number;
+    stepBet?: number;
     defaultBetLevel?: number;
+    gameModes?: StakeConfig['gameModes'];
     jurisdiction?: Record<string, unknown>;
   };
   const jurisdiction = config.jurisdiction ?? {};
-  const levels = (config.betLevels ?? []).map((level) => level / STAKE_AMOUNT).filter((level) => level > 0);
+  const min = config.minBet ?? 0;
+  const max = config.maxBet ?? Number.MAX_SAFE_INTEGER;
+  const step = config.stepBet ?? 0;
+  const levels = (config.betLevels ?? [])
+    .filter(level => Number.isSafeInteger(level) && level > 0 && level >= min && level <= max && (!step || (level - min) % step === 0))
+    .map(level => level / STAKE_AMOUNT);
   if (!levels.length) throw new Error('The game server sent no bet levels.');
   const defaultMicro = Number(config.defaultBetLevel ?? levels[0] * STAKE_AMOUNT);
   const defaultBet = levels.reduce((best, level) => (
     Math.abs(level * STAKE_AMOUNT - defaultMicro) < Math.abs(best * STAKE_AMOUNT - defaultMicro) ? level : best
   ), levels[0]);
-  const social = flag(jurisdiction.socialCasino, false) || flag(jurisdiction.social, false);
   const allowAuto = flag(jurisdiction.autoplay ?? jurisdiction.enableAutoplay, true)
     && !flag(jurisdiction.disabledAutoplay ?? jurisdiction.autoplayDisabled, false);
   const allowBuy = flag(jurisdiction.bonusBuy ?? jurisdiction.enableBuyFeature, true)
@@ -176,7 +206,14 @@ export async function stakeAuthenticate(launch: Extract<StakeLaunch, { kind: 'pl
     currency: String(balance.currency ?? 'USD'),
     betLevels: levels,
     defaultBet,
-    social,
+    displayNetPosition: flag(jurisdiction.displayNetPosition, false),
+    displaySessionTimer: flag(jurisdiction.displaySessionTimer, false),
+    displayRtp: flag(jurisdiction.displayRTP, false),
+    disableSpacebar: flag(jurisdiction.disabledSpacebar, false),
+    disableTurbo: flag(jurisdiction.disabledTurbo, false),
+    disableSuperTurbo: flag(jurisdiction.disabledSuperTurbo, false),
+    minimumRoundDuration: Math.max(0, Number(jurisdiction.minimumRoundDuration) || 0),
+    gameModes: config.gameModes,
     allowAuto,
     allowBuy,
     balance: Number(balance.amount ?? 0) / STAKE_AMOUNT,
@@ -220,11 +257,10 @@ export async function stakeReplay(launch: Extract<StakeLaunch, { kind: 'replay' 
   if (!response.ok || !data || data.error) {
     throw new Error(typeof data?.message === 'string' ? data.message : 'This replay could not be loaded.');
   }
-  const cost = Number(data.costMultiplier ?? 1) || 1;
   const round = roundOf({
     ...data,
     mode: launch.mode,
-    amount: launch.amount * cost * STAKE_AMOUNT,
+    amount: launch.amount * STAKE_AMOUNT,
     active: false,
   }, launch.amount);
   if (!round || !round.events.length) throw new Error('This replay has no round.');
@@ -233,9 +269,8 @@ export async function stakeReplay(launch: Extract<StakeLaunch, { kind: 'replay' 
 
 export function formatStake(amount: number, currency: string): string {
   const code = currency.toUpperCase();
-  let digits = code === 'JPY' ? 0 : code === 'BTC' ? 6 : 2;
-  if (digits === 2 && amount !== 0 && Math.abs(amount) < 0.01) digits = 4;
-  const shown = amount.toFixed(digits);
+  const digits = code === 'JPY' ? 0 : code === 'BTC' ? 6 : 2;
+  const shown = amount.toLocaleString('en-US', { useGrouping: false, minimumFractionDigits: digits, maximumFractionDigits: 6 });
   if (code === 'XSC' || code === 'XEC') return `${shown} SC`;
   if (code === 'XGC') return `${shown} GC`;
   if (code === 'USD') return `$${shown}`;

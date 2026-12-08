@@ -3679,3 +3679,94 @@
     transform-origin: 50% 100%;
   }
 }
+
+.stage[data-engine-game='golden-must'] .board {
+  justify-content: center;
+  gap: 12px;
+}
+
+.stage[data-engine-game='golden-must'] .frameWrap {
+  margin: 0;
+}
+
+.stage[data-engine-game='golden-must'] .hero {
+  position: static;
+  height: min(78%, 360px);
+  flex-shrink: 0;
+}
+
+@media (max-width: 980px) {
+  .stage[data-engine-game='golden-must'] .board {
+    --hero-col: 0px;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 6px;
+  }
+
+  .stage[data-engine-game='golden-must'] .frameWrap {
+    margin: 0;
+    max-width: 100%;
+  }
+
+  .stage[data-engine-game='golden-must'] .winPlaque {
+    max-width: 100%;
+  }
+}
+
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .stage[data-engine-game='golden-must'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(170px, 42vw, 300px);
+    grid-template-rows: 38px minmax(0, 1fr);
+  }
+
+  .stage[data-engine-game='golden-must'] .hud {
+    grid-column: 1 / -1;
+    padding: 2px 6px;
+  }
+
+  .stage[data-engine-game='golden-must'] .wordmark {
+    height: 32px;
+  }
+
+  .stage[data-engine-game='golden-must'] .hudLang {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  .stage[data-engine-game='golden-must'] .board {
+    --hero-col: 0px;
+    --plaque: 40px;
+    --frame-pad: 4px;
+    --cell: max(12px, min(
+      calc((100cqw - 24px) / var(--reels) - var(--reel-gap)),
+      calc((100cqh - 48px) / var(--rows) - var(--reel-gap))
+    ));
+    height: 100%;
+    padding: 0 4px 4px;
+    align-items: center;
+  }
+
+  .stage[data-engine-game='golden-must'] .hero {
+    display: none;
+  }
+
+  .stage[data-engine-game='golden-must'] .winPlaque {
+    width: calc(var(--reels) * var(--cell) + (var(--reels) - 1) * var(--reel-gap) + 2 * var(--frame-pad));
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+  }
+
+  .stage[data-engine-game='golden-must'] .winPlaque span {
+    top: 24%;
+    font-size: 7px;
+  }
+
+  .stage[data-engine-game='golden-must'] .winPlaque strong {
+    top: 44%;
+    font-size: 12px;
+  }
+}

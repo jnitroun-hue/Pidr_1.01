@@ -16,9 +16,13 @@ type Props = {
   balanceLabel: string;
   winLabel: string;
   winHot: boolean;
+  allowSpeed?: boolean;
+  allowAnte?: boolean;
+  allowSpin?: boolean;
   allowBuy?: boolean;
   allowAuto?: boolean;
   replay?: boolean;
+  replayStarted?: boolean;
   onBuy: () => void;
   onToggleLines: () => void;
   onSpin: () => void;
@@ -75,9 +79,9 @@ export default function GameConsole(props: Props) {
     >
       <div className={styles.fit}>
         <div className={styles.meter}>
-          <span>{copy.balance}<b>{props.balanceLabel}</b></span>
-          <span className={props.winHot ? styles.hot : ''}>{copy.win}<b>{props.winLabel}</b></span>
-          <span>{copy.stake}<b>{props.stakeLabel}</b></span>
+          {!props.replay && <span>{copy.balance}<b data-slot-balance>{props.balanceLabel}</b></span>}
+          <span className={props.winHot ? styles.hot : ''}>{copy.win}<b data-slot-win>{props.winLabel}</b></span>
+          <span>{copy.stake}<b data-slot-price>{props.stakeLabel}</b></span>
         </div>
         <div className={styles.play}>
           {props.allowBuy !== false ? (
@@ -86,8 +90,8 @@ export default function GameConsole(props: Props) {
               <small>{copy.buyHint}</small>
             </button>
           ) : null}
-          <button type="button" className={styles.spin} disabled={props.spinning} onClick={props.onSpin}>
-            <b>{props.spinning ? '…' : spinWord(lang, props.gameId, theme.spin)}</b>
+          <button type="button" className={styles.spin} disabled={props.spinning || props.allowSpin === false} onClick={props.onSpin}>
+            <b>{props.spinning ? '…' : (props.replay ? (props.replayStarted ? (lang === 'en' ? 'Play Again' : 'Ещё раз') : (lang === 'en' ? 'Play' : 'Смотреть')) : spinWord(lang, props.gameId, theme.spin))}</b>
             <small>{props.stakeLabel}</small>
           </button>
           <div className={styles.stake} style={props.replay ? { visibility: 'hidden' } : undefined}>
@@ -110,12 +114,12 @@ export default function GameConsole(props: Props) {
           </div>
         </div>
         <div className={styles.tools}>
-          <button type="button" className={props.ante ? styles.on : ''} disabled={props.locked || props.replay} aria-pressed={props.ante} onClick={props.onAnte} style={props.replay ? { visibility: 'hidden' } : undefined}>
+          <button type="button" className={props.ante ? styles.on : ''} disabled={props.locked || props.replay || props.allowAnte === false} aria-pressed={props.ante} onClick={props.onAnte} style={props.replay ? { visibility: 'hidden' } : undefined}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.4H21l-5.4 4 2.1 6.6L12 16.8 6.3 20l2.1-6.6L3 9.4h6.8z" /></svg>
             <b>{copy.ante}</b>
             <small>{props.ante ? copy.anteOn : copy.anteOff}</small>
           </button>
-          <button type="button" className={props.speed === 'fast' ? styles.on : props.speed === 'mid' ? styles.warm : ''} aria-pressed={props.speed !== 'slow'} onClick={props.onSpeed}>
+          <button type="button" className={props.speed === 'fast' ? styles.on : props.speed === 'mid' ? styles.warm : ''} disabled={props.allowSpeed === false} aria-pressed={props.speed !== 'slow'} onClick={props.onSpeed}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 10-14h-7l0-6z" /></svg>
             <b>{copy.turbo}</b>
             <small>{speedLabel}</small>

@@ -1,0 +1,10 @@
+Generated with the built-in image_gen tool, 2026-12-08.
+Style reference: public/img/slots/cover-golden.jpg.
+
+Tile prompt: Premium casino lobby tile GOLDEN MUST, portrait 3:4, monumental engraved golden curled moustache, burgundy velvet theatre curtains, amber spotlight, large legible gold serif title in lower third, safe margins. No numbers, payout claims, casino logos or UI.
+Wide promotional cover prompt: Matching landscape 16:9 art, golden moustache left and GOLDEN MUST title right, burgundy theatre, generous margins, no other text or claims.
+Icon prompt: Square icon, one large sculpted golden curled moustache centered on dark burgundy velvet, simplified readable silhouette, no lettering or additional objects.
+Clean cover prompt: Remove all lettering from the wide artwork; center the same monumental moustache at 65 percent width, preserve theatre curtains and spotlight, landscape 16:9, no text or logos.
+
+Generated masters are in media-source. prepare-media.mjs exports exact upload aspect ratios and dimensions using sharp, without creative retouching.
+Buttons are rendered in CSS to preserve responsive sizing, live translated labels and interaction states.

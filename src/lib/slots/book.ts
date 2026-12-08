@@ -264,7 +264,7 @@ export function roundFromBook(game: SlotGame, events: BookEvent[], baseBet: numb
       spins: steps,
       curtainWheel,
       floorAdded,
-      totalWin: steps.reduce((sum, step) => sum + step.totalWin, 0),
+      totalWin: Math.max(0, coinsOf(totalCents, baseBet) - base.reduce((sum, board) => sum + board.win, 0)),
     }
     : null;
 

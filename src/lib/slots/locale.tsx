@@ -13,12 +13,18 @@ function boot() {
   if (booted || typeof window === 'undefined') return;
   booted = true;
   const params = new URLSearchParams(window.location.search);
-  const query = params.get('lang');
-  const stored = window.localStorage.getItem('slot-lang');
+  const query = params.get('lang') ?? (params.has('rgs_url') ? 'en' : null);
+  let stored: string | null = null;
+  try {
+    stored = window.localStorage.getItem('slot-lang');
+  } catch {
+    // Embedded browser storage can be disabled.
+  }
   const normalized = (query ?? '').toLowerCase();
   lang = normalized.startsWith('ru') ? 'ru' : normalized ? 'en' : stored === 'en' ? 'en' : 'ru';
   const socialFlag = (params.get('social') || '').toLowerCase();
   social = socialFlag === '1' || socialFlag === 'true';
+  if (social) lang = 'en';
 }
 
 export function setSlotSocial(next: boolean) {
@@ -49,7 +55,11 @@ export function useSlotLocale() {
     toggle() {
       boot();
       lang = lang === 'en' ? 'ru' : 'en';
-      window.localStorage.setItem('slot-lang', lang);
+      try {
+        window.localStorage.setItem('slot-lang', lang);
+      } catch {
+        // The current selection still applies to this session.
+      }
       listeners.forEach((cb) => cb());
     },
   };

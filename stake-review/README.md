@@ -1,21 +1,27 @@
 # Досье для Stake Engine
 
-Две игры к отправке: **Golden Must / «Козырной ус»** (`golden-must`) и **Mad DJ / «Безумный диджей»** (`mad-dj`).
+## Первая подача Golden Must
 
-Пока первая игра не в лайве, Studio принимает на Review только одну заявку. Сначала Golden Must, потом Mad DJ.
+Из корня проекта установите зависимости основной игры и запустите следующие команды с Node.js 24.
 
-**Главная инструкция — куда и как отправлять игру:** [KAK-OTPRAVIT-NA-STAKE.md](./KAK-OTPRAVIT-NA-STAKE.md)
+```powershell
+npm.cmd ci --prefix stake-review/golden-must
+npm.cmd --prefix stake-review/golden-must run build
+npm.cmd --prefix stake-review/golden-must run prepare:math
+npm.cmd --prefix stake-review/golden-must run check:front
+```
 
-**Чеклисты:** [golden-must/not-ready.md](./golden-must/not-ready.md), [mad-dj/not-ready.md](./mad-dj/not-ready.md)
+Команда подготовки математики читает локальные сжатые книги, сверяет каждую строку с таблицей весов и формирует каталог из девяти файлов. Для нового клона сначала получите исходные книги той же версии или восстановите их командами `npm run stake:publish` и `npm run stake:compress`. Браузерная проверка использует установленный Edge и тестовые ответы RGS.
 
-Stake фиксирует версию математики и фронта. После одобрения менять механики и книги нельзя. Review — только на финальной связке.
+В папке [golden-must/for-review](./golden-must/for-review) подготовлены:
 
-## Что заливать в Studio
+- `front/` для Files → Front end. В корне этой папки находится `index.html`.
+- `upload-math/` для Files → Math. Загрузите содержимое этого каталога.
+- `tile-3x4.jpg` и `cover-16x9.jpg` для Media.
+- `icon-512.png` — дополнительная квадратная иконка; `promo-cover-16x9.jpg` — рекламный баннер с названием. Основная широкая обложка не содержит текста.
+- `promo-blurb.en.md` содержит готовые поля карточки, описание на английском и social-вариант. Исходники новой графики и промпты сохранены в `golden-must/media-source/`; размеры экспортирует `prepare-media.mjs` при сборке.
+- `promo-blurb.en.md`, `rules.en.md` и `reviewer-rounds.en.md` для описания, сверки правил и проверки повторов.
 
-- **Math:** `golden-must/for-review/math/` — `index.json`, 4× CSV, 4× `books_*.jsonl.zst` (см. `math/UPLOAD-MATH.md`). Сжатые книги **не** хранятся в git (лимит 100 MB); собери локально: `npm run stake:compress`.
-- **Тексты и арт:** `studio-note.en.md`, `promo-blurb.en.md`, `rules.en.md`, `tile-3x4.jpg`, `reviewer-rounds.en.md`.
-- **Front end:** статическая папка с `index.html` (см. инструкцию §3).
+В Studio опубликуйте тестовую пару версий, проверьте критические тесты математики и доступный шаблон ставок. В Play проверьте четыре режима, восстановление после потери сети, мобильный экран и social mode. Проверьте replay с реальными ID игры и версии. Перед Review владелец подтверждает права на материалы, условия и выбранную дистрибуцию.
 
-Весь репозиторий P.I.D.R. целиком не отправляется.
-
-Демо на нашем кошельке: https://pidr-1-01.vercel.app/slots/play?game=golden-must&mode=demo — это не Stake RGS.
+Пакет второй игры хранится в [mad-dj](./mad-dj). До выхода первого тайтла Studio допускает одну открытую заявку.

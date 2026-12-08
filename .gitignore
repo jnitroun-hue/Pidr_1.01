@@ -2,6 +2,9 @@
 
 # dependencies
 /node_modules
+stake-review/*/node_modules/
+stake-review/*/for-review/front/
+stake-review/*/for-review/upload-math/
 /.pnp
 .pnp.*
 .yarn/*
@@ -73,3 +76,6 @@ stake-review/**/books_*.jsonl.zst
 # documentation files
 *.md
 !README.md
+!stake-review/golden-must/for-review/*.en.md
+!stake-review/KAK-OTPRAVIT-NA-STAKE.md
+!stake-review/golden-must/not-ready.md

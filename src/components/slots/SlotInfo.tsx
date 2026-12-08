@@ -15,29 +15,12 @@ import {
   type SlotSymbol,
 } from '@/lib/slots/games';
 import { slotArt, slotHero } from '@/lib/slots/art';
-import { bonusRule, bonusTitle, bonusTop, featureLines, gameMood, symbolLabel, volatilityLabel } from '@/lib/slots/i18n';
+import { bonusRule, bonusTitle, bonusTop, featureLines, gameMood, socialSlotText, symbolLabel, volatilityLabel } from '@/lib/slots/i18n';
 import { useSlotLocale } from '@/lib/slots/locale';
+import { formatStake } from '@/lib/slots/stakeClient';
 import { PUBLISHED } from '@/lib/slots/published';
 
 const STAKE_DISCLAIMER = 'Malfunction voids all wins and plays. A consistent internet connection is required. In the event of a disconnection, reload the game to finish any uncompleted rounds. The expected return is calculated over many plays. The game display is not representative of any physical device and is for illustrative purposes only. Winnings are settled according to the amount received from the Remote Game Server and not from events within the web browser. TM and © 2026 Engine.';
-
-function socialText(text: string): string {
-  return text
-    .replace(/\bbonus buy\b/gi, 'feature')
-    .replace(/\bbuy bonus\b/gi, 'get bonus')
-    .replace(/\bstakes\b/gi, 'play amounts')
-    .replace(/\bstake\b/gi, 'play amount')
-    .replace(/\bbetting\b/gi, 'playing')
-    .replace(/\bbets\b/gi, 'plays')
-    .replace(/\bbet\b/gi, 'play')
-    .replace(/\bpays out\b/gi, 'won')
-    .replace(/\bpays\b/gi, 'wins')
-    .replace(/\bpaid\b/gi, 'won')
-    .replace(/\bpay\b/gi, 'win')
-    .replace(/\bbuy\b/gi, 'play')
-    .replace(/\bcash\b/gi, 'coins')
-    .replace(/\bwager\b/gi, 'play');
-}
 
 function modeTitle(name: string, en: boolean): string {
   if (name === 'base') return en ? 'Base' : 'База';
@@ -48,7 +31,7 @@ function modeTitle(name: string, en: boolean): string {
 }
 import styles from './SlotInfo.module.css';
 
-type Props = { game: SlotGame; bet: number; gram: boolean; onClose: () => void };
+type Props = { engineCurrency?: string; game: SlotGame; bet: number; gram: boolean; onClose: () => void };
 
 function formatPay(value: number, gram: boolean): string {
   if (gram) return (value / 100).toFixed(2);
@@ -171,10 +154,15 @@ const MECHANIC_EN: Record<SlotGame['mechanic'], { title: string; text: string }>
   cluster: { title: 'Clusters 6×6', text: 'Pays 5 or more matching symbols connected by sides. The winning cluster disappears and new symbols fall.' },
 };
 
-export default function SlotInfo({ game, bet, gram, onClose }: Props) {
+export default function SlotInfo({ game, bet, gram, engineCurrency, onClose }: Props) {
   const { lang, social } = useSlotLocale();
   const en = lang === 'en';
-  const say = (text: string) => (social ? socialText(text) : text);
+  const say = (text: string) => (social ? socialSlotText(text) : text);
+  const mathDescription = engineCurrency && game.id === 'golden-must'
+    ? (en
+      ? '25 lines pay from left to right with three or more matching symbols. A line pays its coefficient times the base play size divided by 25. Wild replaces every symbol except Star. A line of only Wilds pays as Crown. Curtain values on winning cells add once per reel, up to 10×. For example, 4× and 8× on one line give a 10× line factor. Stars pay from the whole play size. The round stops at its maximum win.'
+      : '25 линий платят слева направо за три и более одинаковых символа. Выплата линии равна коэффициенту, умноженному на базовую ставку и делённому на 25. Вайлд заменяет любой символ, кроме звезды. Линия из одних вайлдов платит как корона. Значения штор на выигравших клетках складываются по одному разу за барабан до ×10. Например, ×4 и ×8 на одной линии дают ×10. Звёзды платят от всей базовой ставки. Раунд заканчивается при достижении максимального выигрыша.')
+    : (en ? mathRuleEn : mathRule)(game, bet, gram);
   const [page, setPage] = useState(0);
   const pages = 4;
   const mechanic = game.id === 'mad-dj'
@@ -232,9 +220,9 @@ export default function SlotInfo({ game, bet, gram, onClose }: Props) {
               </div>
             ) : null}
             <p>{en ? `Round cap is x${game.maxWinMultiplier} of the play.` : `Потолок раунда — x${game.maxWinMultiplier} ставки.`}</p>
-            <p>{en ? bonusRule(game, 'en') : game.bonus.rule}</p>
-            <h2>{en ? 'Pays' : 'Выплаты'}</h2>
-            <p className={styles.note}>{(en ? mathRuleEn : mathRule)(game, bet, gram)} {en ? 'Card amounts are already in coins at the current play size.' : 'Суммы в карточках — уже в монетах при текущей ставке.'}</p>
+            <p>{en ? say(bonusRule(game, 'en')) : game.bonus.rule}</p>
+            <h2>{en ? say('Pays') : 'Выплаты'}</h2>
+            <p className={styles.note}>{say(mathDescription)} {en ? 'Amounts below use the current base play size.' : 'Суммы ниже рассчитаны для текущей базовой ставки.'}</p>
             <div className={styles.symbols}>
               {ordered.map((symbol) => (
                 <div key={symbol.id} className={styles.symbol}>
@@ -243,11 +231,13 @@ export default function SlotInfo({ game, bet, gram, onClose }: Props) {
                     {symbol.way ? <em>WAYS</em> : null}
                   </span>
                   <strong>{nameOf(symbol)}</strong>
-                  <span>{symbol.bonusOnly ? `${en ? 'feature only. ' : 'только в бонусе. '}${payHint(game, symbol, en)}` : payHint(game, symbol, en)}</span>
+                  <span>{say(symbol.bonusOnly ? `${en ? 'feature only. ' : 'только в бонусе. '}${payHint(game, symbol, en)}` : payHint(game, symbol, en))}</span>
                   <b>
                     {symbol.pays.every((value) => value === 0)
-                      ? (en ? 'does not pay by itself' : 'не платит сам')
-                      : `${formatPay(payout(game, bet, symbol.pays[0], symbol), gram)} · ${formatPay(payout(game, bet, symbol.pays[1], symbol), gram)} · ${formatPay(payout(game, bet, symbol.pays[2], symbol), gram)}`}
+                      ? (en ? say('does not pay by itself') : 'не платит сам')
+                      : engineCurrency
+                        ? (game.id === 'golden-must' && symbol.wild ? game.symbols.find(item => item.id === 'crown')!.pays : symbol.pays).map(pay => formatStake(payout(game, 100, pay, symbol) * bet / 100, engineCurrency)).join(' · ')
+                        : `${formatPay(payout(game, bet, symbol.pays[0], symbol), gram)} · ${formatPay(payout(game, bet, symbol.pays[1], symbol), gram)} · ${formatPay(payout(game, bet, symbol.pays[2], symbol), gram)}`}
                   </b>
                 </div>
               ))}
@@ -261,7 +251,7 @@ export default function SlotInfo({ game, bet, gram, onClose }: Props) {
             <p>{en
               ? `Land ${game.trigger}× ${trigger ? nameOf(trigger) : bonusTitle(game, lang)} and this feature starts.`
               : `Собери ${game.trigger}× ${trigger?.name ?? ''} — и начнётся этот бонус.`}</p>
-            <p>{bonusRule(game, lang)}</p>
+            <p>{say(bonusRule(game, lang))}</p>
             {game.bonus.kind === 'sticky-reels' && (
               <div className={styles.curtainCard}>
                 <img src={slotHero(game.id)} alt="" />
@@ -272,10 +262,10 @@ export default function SlotInfo({ game, bet, gram, onClose }: Props) {
                 </div>
               </div>
             )}
-            <p><b>{en ? 'Super feature.' : 'Большой выигрыш.'}</b> {bonusTop(game, lang)}</p>
+            <p><b>{en ? 'Super feature.' : 'Большой выигрыш.'}</b> {say(bonusTop(game, lang))}</p>
             <p>{gameMood(game, lang)}</p>
-            <p>{en ? <>Round cap is <b>x{game.maxWinMultiplier}</b> of the stake. Volatility: {volatilityLabel(game, lang)}.</> : <>Потолок одного раунда — <b>x{game.maxWinMultiplier}</b> ставки. Волатильность: {game.volatility}.</>}</p>
-            <p>{en ? 'Ante adds 50% to the stake and gives an extra 16.77% chance that one more trigger symbol lands.' : 'Анте прибавляет 50% к ставке и даёт дополнительные 16.77% шанса, что на поле появится ещё один символ-триггер.'}</p>
+            <p>{en ? <>Round cap is <b>x{game.maxWinMultiplier}</b> of the base play size. Volatility: {volatilityLabel(game, lang)}.</> : <>Потолок одного раунда — <b>x{game.maxWinMultiplier}</b> ставки. Волатильность: {game.volatility}.</>}</p>
+            <p>{en ? 'Ante uses 1.5× the base play size and increases the chance of an additional trigger symbol.' : 'Анте стоит 1,5 базовой ставки и повышает шанс дополнительного символа-триггера.'}</p>
             {game.bonus.kind === 'hold-win' && (
               <div className={styles.buys}>
                 {HOLD_WIN_VALUES.filter((entry) => entry.pot).map((entry) => (
@@ -307,7 +297,7 @@ export default function SlotInfo({ game, bet, gram, onClose }: Props) {
           <>
             <h2>{en ? 'Features' : 'Функции'}</h2>
             <ul className={styles.list}>
-              {featureLines(game, lang).map((item) => <li key={item}>{item}</li>)}
+              {featureLines(game, lang).map((item) => <li key={item}>{say(item)}</li>)}
             </ul>
             <div className={styles.buys}>
               <div>
@@ -321,7 +311,7 @@ export default function SlotInfo({ game, bet, gram, onClose }: Props) {
                 <b>{en ? say('floor of fifty play amounts') : 'гарантия пятьдесят ставок'}</b>
               </div>
             </div>
-            <p>{bonusTop(game, lang)}</p>
+            <p>{say(bonusTop(game, lang))}</p>
             {PUBLISHED[game.id]?.length ? (
               <div className={styles.buys}>
                 {PUBLISHED[game.id]!.map((mode) => (
@@ -340,7 +330,9 @@ export default function SlotInfo({ game, bet, gram, onClose }: Props) {
                 : 'Крутить запускает раунд. Пробел делает то же самое. Размер игры шагает по уровням с сервера. Авто сначала спрашивает число спинов. Анте добавляет 50%. Бонус и супер-бонус сначала показывают цену, и только потом начинается раунд. Звук, скорость и правила — на панели. В повторе кнопка крутит тот же раунд ещё раз, а выбор ставки скрыт.'}
             </p>
             <p className={styles.note}>{STAKE_DISCLAIMER}</p>
-            <p className={styles.note}>
+            {engineCurrency ? <p className={styles.note}>{en
+              ? 'The game server selects each round and settles its final result. All feature amounts and limits are measured against the base play size. Ante is 1.5×, Feature is 100×, and Super feature is 500×.'
+              : 'Игровой сервер выбирает раунд и определяет итоговую выплату. Все суммы и лимиты бонусов указаны относительно базовой ставки. Анте стоит ×1,5, бонус ×100, супер-бонус ×500.'}</p> : <p className={styles.note}>
               {game.id === 'mad-dj'
                 ? (en
                   ? say(`Ante is 1.5× the play amount. The feature is 100×, the super feature 500×. One round stops at x${game.maxWinMultiplier}.`)
@@ -348,13 +340,13 @@ export default function SlotInfo({ game, bet, gram, onClose }: Props) {
                 : (en
                   ? say(`A round is drawn on the server. The play amount leaves the balance when the round starts, and the win is credited after the reels finish. Demo stays in the browser. Ante is 1.5×, the feature 100×, the super feature 500×. The cap is x${game.maxWinMultiplier}.`)
                   : `Платный раунд считается на сервере. Ставка списывается в момент пуска, выигрыш зачисляется после ролика. Демо остаётся в браузере. Анте стоит 1.5 ставки, покупка бонуса — 100, супер-покупка — 500. Потолок раунда — x${game.maxWinMultiplier}.`)}
-            </p>
+            </p>}
           </>
         )}
         {page === 3 && (
           <>
-            <h2>{(en && social ? socialText(mechanic.title) : mechanic.title)}{game.mechanic === 'lines' || game.mechanic === 'both-ways' ? ` · ${game.lines.length}` : ''}</h2>
-            <p>{en ? say(mathRuleEn(game, bet, gram)) : mathRule(game, bet, gram)}</p>
+            <h2>{say(mechanic.title)}{game.mechanic === 'lines' || game.mechanic === 'both-ways' ? ` · ${game.lines.length}` : ''}</h2>
+            <p>{say(mathDescription)}</p>
             {(game.mechanic === 'lines' || game.mechanic === 'both-ways') ? (
               <p className={styles.note}>{en ? 'The top row of the diagram is the top of the board. A gold cell is on the line. The line number matches the win ribbon.' : 'Верхний ряд схемы — верх поля. Жёлтая клетка входит в линию. Номер линии совпадает с номером в ленте выигрыша.'}</p>
             ) : null}

@@ -229,3 +229,28 @@ export function playerNote(message: string, lang: SlotLang): string {
   if (lang !== 'en') return message;
   return NOTES[message] ?? message;
 }
+
+/** English terminology required by the Engine social launch. */
+export function socialSlotText(text: string): string {
+  return text
+    .replace(/\bat the cost of\b/gi, 'for')
+    .replace(/\bcost of\b/gi, 'can be played for')
+    .replace(/\bbonus buy\b/gi, 'feature')
+    .replace(/\bbuy bonus\b/gi, 'get bonus')
+    .replace(/\bpays out\b/gi, 'wins')
+    .replace(/\bpaid out\b/gi, 'won')
+    .replace(/\bpay out\b/gi, 'win')
+    .replace(/\b(stakes|stake)\b/gi, 'play amount')
+    .replace(/\b(betting|bets|bet|wager|gamble)\b/gi, 'play')
+    .replace(/\b(pays|pay)\b/gi, 'wins')
+    .replace(/\bpaid\b/gi, 'won')
+    .replace(/\bbought\b/gi, 'instantly triggered')
+    .replace(/\b(buy|purchase)\b/gi, 'play')
+    .replace(/\b(cash|money)\b/gi, 'coins')
+    .replace(/\b(credit|fund)\b/gi, 'balance')
+    .replace(/\bcurrency\b/gi, 'token')
+    .replace(/\bdeposit\b/gi, 'get coins')
+    .replace(/\bwithdraw\b/gi, 'redeem')
+    .replace(/\brebet\b/gi, 'respin')
+    .replace(/\bpayer\b/gi, 'winner');
+}

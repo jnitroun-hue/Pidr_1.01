@@ -1,0 +1,14 @@
+{
+  "name": "golden-must-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check:front": "node check-front.mjs",
+    "prepare:math": "node prepare-math.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "1.56.1"
+  }
+}

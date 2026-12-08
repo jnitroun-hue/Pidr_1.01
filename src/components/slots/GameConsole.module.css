@@ -639,3 +639,192 @@
 .shell[data-skin='mad-dj'] .tools button.on b,
 .shell[data-skin='mad-dj'] .tools button.on small,
 .shell[data-skin='mad-dj'] .tools button.on svg { color: #1a0a24; fill: #1a0a24; }
+.shell[data-skin='golden-must'] {
+  min-width: 0;
+}
+
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  :global([data-engine-game='golden-must']) .shell {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: stretch;
+    padding: 6px;
+    border-top: 0;
+    border-left: 1px solid #c69b33;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .fit {
+    height: 100%;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .meter {
+    gap: 3px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .meter span {
+    min-height: 34px;
+    padding: 4px 1px;
+    font-size: 7px;
+    min-width: 0;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .meter b {
+    font-size: clamp(8px, 2vw, 13px);
+    white-space: nowrap;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .play {
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: 4px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .buy {
+    width: 100%;
+    height: 52px;
+    min-height: 52px;
+    border-radius: 9px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .buy b,
+  :global([data-engine-game='golden-must']) .shell .spin b {
+    font-size: 9px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .buy small {
+    font-size: 7px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .spin {
+    width: 56px;
+    height: 56px;
+    box-shadow: inset 0 0 0 2px #e6bc53;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .spin small {
+    font-size: 12px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .stake {
+    min-height: 76px;
+    grid-template-rows: 16px 25px 16px 19px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .stakeValue b {
+    font-size: 11px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .stakeValue small {
+    display: none;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .stake > button {
+    font-size: 15px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .stake > button.maxBet {
+    font-size: 8px;
+    margin: 0 3px 2px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .tools button {
+    min-height: 32px;
+    padding: 3px 0;
+    border-radius: 7px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .tools b {
+    font-size: 8px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .tools small {
+    font-size: 7px;
+  }
+
+  :global([data-engine-game='golden-must']) .shell .tools svg {
+    display: none;
+  }
+}
+
+/* Golden Must: champagne metal, burgundy enamel and clear control states. */
+.shell[data-skin='golden-must'] button {
+  transition: filter 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.shell[data-skin='golden-must'] button:focus-visible {
+  outline: 2px solid #fff4cc;
+  outline-offset: 4px;
+}
+.shell[data-skin='golden-must'] button:disabled {
+  cursor: not-allowed;
+  filter: saturate(.35);
+}
+.shell[data-skin='golden-must'] .spin {
+  animation: none;
+  background: radial-gradient(ellipse at 38% 18%, #fff8da, #eac578 38%, #b38338 72%, #68451c);
+  box-shadow: inset 0 0 0 2px #fff0bc, inset 0 0 0 5px #bc8c43,
+    inset 0 -7px 12px #71431c80, 0 0 0 3px #20150f, 0 0 0 5px #9a743e,
+    0 7px 14px #0009;
+}
+.shell[data-skin='golden-must'] .spin::before {
+  inset: 9px;
+  border: 1px solid #fff2c366;
+  background: linear-gradient(145deg, #fff8df55, transparent 48%);
+}
+.shell[data-skin='golden-must'] .spin b { letter-spacing: .08em; }
+.shell[data-skin='golden-must'] .buy {
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 0, #9d3948, transparent 65%),
+    linear-gradient(160deg, #5c1d2b, #260e18);
+  box-shadow: inset 0 0 0 1px #e6c27a, inset 0 0 0 4px #271413,
+    inset 0 0 0 5px #9a713b, 0 5px 12px #0007;
+}
+.shell[data-skin='golden-must'] .buy b,
+.shell[data-skin='golden-must'] .buy small {
+  color: #fff0c8;
+  text-shadow: 0 1px 2px #000;
+}
+.shell[data-skin='golden-must'] .stake {
+  border-radius: 12px;
+  background: linear-gradient(160deg, #2d2420, #13100f);
+  box-shadow: inset 0 0 0 1px #927344, 0 4px 10px #0006;
+}
+.shell[data-skin='golden-must'] .stakeValue {
+  box-shadow: inset 0 0 0 1px #80623a;
+}
+.shell[data-skin='golden-must'] .stake > button.maxBet {
+  color: #f0d7a4;
+  background: linear-gradient(#443423, #241b13);
+  box-shadow: inset 0 0 0 1px #917142;
+  letter-spacing: .08em;
+}
+.shell[data-skin='golden-must'] .tools button {
+  border-radius: 10px;
+  background: linear-gradient(160deg, #302923, #151210);
+  box-shadow: inset 0 0 0 1px #7f663f, inset 0 2px 0 #f6dfac16, 0 3px 8px #0005;
+}
+.shell[data-skin='golden-must'] .tools button.on {
+  background: linear-gradient(155deg, #f8e3ae, #bd914d) !important;
+  box-shadow: inset 0 0 0 1px #ffefc4, 0 2px 8px #0006 !important;
+}
+.shell[data-skin='golden-must'] .meter span {
+  border-radius: 10px;
+  background: linear-gradient(180deg, #171210, #100c0b);
+  box-shadow: inset 0 0 0 1px #685235, inset 0 2px 6px #0007;
+}
+.shell[data-skin='golden-must'] .meter b { text-shadow: none; }
+.shell[data-skin='golden-must'] .hot { border-bottom: 2px solid #ebc479; }
+@media (hover: hover) {
+  .shell[data-skin='golden-must'] button:not(:disabled):hover { filter: brightness(1.16); }
+}
+.shell[data-skin='golden-must'] button:not(:disabled):active { transform: translateY(2px); }
+@media (prefers-reduced-motion: reduce) {
+  .shell[data-skin='golden-must'] button { transition: none; }
+  .shell[data-skin='golden-must'] .spin::after { animation: none; }
+}
