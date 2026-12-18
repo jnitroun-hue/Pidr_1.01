@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="96" viewBox="0 0 300 96">
+  <defs><linearGradient id="chrome" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#a5f3fc"/><stop offset=".52" stop-color="#999dd0"/><stop offset="1" stop-color="#f5d0fe"/></linearGradient></defs>
+  <path d="M10 76h125l-8 5H8zm159 0h121l-3 5H161" fill="#22d3ee"/>
+  <text x="150" y="65" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="62" font-weight="900" font-style="italic" letter-spacing="-3" fill="url(#chrome)" stroke="#101326" stroke-width="2" paint-order="stroke">MAD DJ</text>
+  <path d="M24 13h78l-8 3H21zm186 0h72l-3 3h-77" fill="#e879f9"/>
+</svg>

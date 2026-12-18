@@ -644,7 +644,7 @@
 }
 
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
-  :global([data-engine-game='golden-must']) .shell {
+  :global([data-engine-game]) .shell {
     grid-column: 2;
     grid-row: 2;
     align-self: stretch;
@@ -653,101 +653,101 @@
     border-left: 1px solid #c69b33;
   }
 
-  :global([data-engine-game='golden-must']) .shell .fit {
+  :global([data-engine-game]) .shell .fit {
     height: 100%;
     justify-content: center;
     gap: 8px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .meter {
+  :global([data-engine-game]) .shell .meter {
     gap: 3px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .meter span {
+  :global([data-engine-game]) .shell .meter span {
     min-height: 34px;
     padding: 4px 1px;
     font-size: 7px;
     min-width: 0;
   }
 
-  :global([data-engine-game='golden-must']) .shell .meter b {
+  :global([data-engine-game]) .shell .meter b {
     font-size: clamp(8px, 2vw, 13px);
     white-space: nowrap;
   }
 
-  :global([data-engine-game='golden-must']) .shell .play {
+  :global([data-engine-game]) .shell .play {
     grid-template-columns: 1fr 1.2fr 1fr;
     gap: 4px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .buy {
+  :global([data-engine-game]) .shell .buy {
     width: 100%;
     height: 52px;
     min-height: 52px;
     border-radius: 9px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .buy b,
-  :global([data-engine-game='golden-must']) .shell .spin b {
+  :global([data-engine-game]) .shell .buy b,
+  :global([data-engine-game]) .shell .spin b {
     font-size: 9px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .buy small {
+  :global([data-engine-game]) .shell .buy small {
     font-size: 7px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .spin {
+  :global([data-engine-game]) .shell .spin {
     width: 56px;
     height: 56px;
     box-shadow: inset 0 0 0 2px #e6bc53;
   }
 
-  :global([data-engine-game='golden-must']) .shell .spin small {
+  :global([data-engine-game]) .shell .spin small {
     font-size: 12px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .stake {
+  :global([data-engine-game]) .shell .stake {
     min-height: 76px;
     grid-template-rows: 16px 25px 16px 19px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .stakeValue b {
+  :global([data-engine-game]) .shell .stakeValue b {
     font-size: 11px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .stakeValue small {
+  :global([data-engine-game]) .shell .stakeValue small {
     display: none;
   }
 
-  :global([data-engine-game='golden-must']) .shell .stake > button {
+  :global([data-engine-game]) .shell .stake > button {
     font-size: 15px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .stake > button.maxBet {
+  :global([data-engine-game]) .shell .stake > button.maxBet {
     font-size: 8px;
     margin: 0 3px 2px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .tools {
+  :global([data-engine-game]) .shell .tools {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .tools button {
+  :global([data-engine-game]) .shell .tools button {
     min-height: 32px;
     padding: 3px 0;
     border-radius: 7px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .tools b {
+  :global([data-engine-game]) .shell .tools b {
     font-size: 8px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .tools small {
+  :global([data-engine-game]) .shell .tools small {
     font-size: 7px;
   }
 
-  :global([data-engine-game='golden-must']) .shell .tools svg {
+  :global([data-engine-game]) .shell .tools svg {
     display: none;
   }
 }
@@ -827,4 +827,47 @@
 @media (prefers-reduced-motion: reduce) {
   .shell[data-skin='golden-must'] button { transition: none; }
   .shell[data-skin='golden-must'] .spin::after { animation: none; }
+}
+
+
+/* Mad DJ: turntable transport and illuminated performance pads. */
+.shell[data-skin='mad-dj'] { min-width: 0; background: linear-gradient(180deg, #121528, #080a14); }
+.shell[data-skin='mad-dj'] button { transition: transform 140ms ease, filter 140ms ease; -webkit-tap-highlight-color: transparent; }
+.shell[data-skin='mad-dj'] button:focus-visible { outline: 2px solid #67e8f9; outline-offset: 3px; }
+.shell[data-skin='mad-dj'] button:disabled { cursor: not-allowed; filter: saturate(.3); }
+.shell[data-skin='mad-dj'] .spin {
+  animation: none;
+  background: radial-gradient(circle, #101a2d 0 52%, #20435b 53% 56%, #4de4f2 58%, #1c344d 62%, #080c18 65%);
+  box-shadow: inset 0 0 0 1px #8ceaf5, 0 0 0 3px #070914, 0 0 0 5px #446577, 0 6px 16px #0009;
+}
+.shell[data-skin='mad-dj'] .spin b,
+.shell[data-skin='mad-dj'] .spin small { color: #e0fbff; text-shadow: 0 0 10px #22d3ee55; }
+.shell[data-skin='mad-dj'] .spin::before { background: linear-gradient(135deg, #ffffff15, transparent 50%); }
+.shell[data-skin='mad-dj'] .buy {
+  border-radius: 12px;
+  background: radial-gradient(ellipse at top, #942d9d, transparent 75%), #291335;
+  box-shadow: inset 0 0 0 1px #f0abfc, inset 0 0 0 4px #120d20, 0 4px 12px #0008;
+}
+.shell[data-skin='mad-dj'] .buy b,
+.shell[data-skin='mad-dj'] .buy small { color: #fce7ff; text-shadow: none; }
+.shell[data-skin='mad-dj'] .tools button {
+  border-radius: 9px;
+  background: linear-gradient(155deg, #222b40, #111626);
+  box-shadow: inset 0 0 0 1px #465373, inset 0 -3px 0 #070b15, 0 3px 8px #0005;
+}
+.shell[data-skin='mad-dj'] .tools button.on {
+  background: linear-gradient(145deg, #6ae6f2, #2d98c0) !important;
+  box-shadow: inset 0 0 0 1px #a5f3fc, 0 0 12px #22d3ee22 !important;
+}
+.shell[data-skin='mad-dj'] .tools button.on b,
+.shell[data-skin='mad-dj'] .tools button.on small { color: #082438; }
+.shell[data-skin='mad-dj'] .stake { background: #101725; box-shadow: inset 0 0 0 1px #445873; border-radius: 10px; }
+.shell[data-skin='mad-dj'] .meter span { background: #0a101d; box-shadow: inset 0 0 0 1px #344258; border-radius: 9px; }
+.shell[data-skin='mad-dj'] .meter b { color: #d7f8ff; text-shadow: none; }
+.shell[data-skin='mad-dj'] .hot { border-bottom: 2px solid #5ae6ef; }
+@media (hover: hover) { .shell[data-skin='mad-dj'] button:not(:disabled):hover { filter: brightness(1.2); } }
+.shell[data-skin='mad-dj'] button:not(:disabled):active { transform: translateY(2px); }
+@media (prefers-reduced-motion: reduce) {
+  .shell[data-skin='mad-dj'] button { transition: none; }
+  .shell[data-skin='mad-dj'] .spin::after { animation: none; }
 }

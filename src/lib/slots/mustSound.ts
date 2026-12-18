@@ -1,4 +1,4 @@
-/** Звуки слотов: ус — быстрый мажор, яблочко — светлый луп. Свои записи, не писк осциллятора. */
+/** Per-game sample kits; DJ v2 uses an original, reproducible electronic score. */
 
 const KEY = 'must_sound_enabled';
 
@@ -8,7 +8,7 @@ export type SoundKit = 'must' | 'arrow' | 'dj';
 const BEDS: Record<SoundKit, string> = {
   must: '/sfx/must/bed-zap.wav',
   arrow: '/sfx/arrow/bed-sun.wav',
-  dj: '/sfx/dj/bed-house.wav?v=2',
+  dj: '/sfx/dj/v2/bed.wav',
 };
 
 const URLS: Record<Exclude<Clip, 'bed'>, string> = {
@@ -35,6 +35,9 @@ let epicSource: AudioBufferSourceNode | null = null;
 let epicGain: GainNode | null = null;
 let enabled = true;
 let kit: SoundKit | null = null;
+let generation = 0;
+let spinGeneration = 0;
+let epicGeneration = 0;
 const cache = new Map<string, Promise<AudioBuffer | null>>();
 const live = new Set<AudioBufferSourceNode>();
 
@@ -63,13 +66,26 @@ function context(): AudioContext | null {
     ctx = new Ctx();
     master = ctx.createGain();
     master.gain.value = enabled ? 0.9 : 0;
-    master.connect(ctx.destination);
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -6;
+    limiter.knee.value = 6;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.15;
+    master.connect(limiter);
+    limiter.connect(ctx.destination);
+    document.addEventListener('visibilitychange', () => {
+      if (!ctx) return;
+      if (document.hidden) void ctx.suspend().catch(() => undefined);
+      else if (enabled) void ctx.resume().catch(() => undefined);
+    });
   }
   return ctx;
 }
 
 export function setSlotSoundKit(next: SoundKit | null): void {
   if (next === kit) return;
+  stopMustAudio();
   kit = next;
   stopNode(bedSource);
   bedSource = null;
@@ -78,22 +94,31 @@ export function setSlotSoundKit(next: SoundKit | null): void {
 
 function clipUrl(clip: Clip): string | null {
   if (clip === 'bed') return kit ? BEDS[kit] : null;
+  if (kit === 'dj') return `/sfx/dj/v2/${clip === 'stop' ? 'land' : clip}.wav`;
   return URLS[clip];
 }
 
 function load(clip: Clip): Promise<AudioBuffer | null> {
+  if (!enabled) return Promise.resolve(null);
   const audio = context();
   const url = clipUrl(clip);
   if (!audio || !url) return Promise.resolve(null);
-  const key = clip === 'bed' ? url : clip;
+  const requestedGeneration = generation;
+  const valid = (buffer: AudioBuffer | null) => requestedGeneration === generation ? buffer : null;
+  const key = url;
   const cached = cache.get(key);
-  if (cached) return cached;
+  if (cached) return cached.then(valid);
   const pending = fetch(url)
     .then((response) => (response.ok ? response.arrayBuffer() : null))
     .then((bytes) => (bytes ? audio.decodeAudioData(bytes.slice(0)) : null))
-    .catch(() => null);
+    .catch(() => null)
+    .then(buffer => {
+      // A temporary network error must not silence this cue for the whole session.
+      if (!buffer) cache.delete(key);
+      return buffer;
+    });
   cache.set(key, pending);
-  return pending;
+  return pending.then(valid);
 }
 
 function start(buffer: AudioBuffer, when: number, volume: number, loop = false, rate = 1): AudioBufferSourceNode | null {
@@ -149,6 +174,12 @@ function stopNode(source: AudioBufferSourceNode | null) {
 }
 
 export function stopMustAudio(): void {
+  generation++;
+  spinGeneration++;
+  epicGeneration++;
+  stopNode(epicSource);
+  epicSource = null;
+  epicGain = null;
   stopNode(spinSource);
   spinSource = null;
   spinGain = null;
@@ -168,12 +199,33 @@ export function setMustSoundOn(next: boolean): void {
   if (!next) stopMustAudio();
 }
 
+/** Short mechanical attack and a quieter brass overtone for the Golden Must controls. */
+export function playGoldenControl(kind: 'spin' | 'buy' | 'step' | 'switch'): void {
+  if (!enabled || kit !== 'must') return;
+  const audio = context();
+  if (!audio || !master) return;
+  if (audio.state === 'suspended') void audio.resume().catch(() => undefined);
+  const pitch = { spin: 220, buy: 440, step: 660, switch: 330 }[kind];
+  const length = kind === 'buy' ? .16 : kind === 'spin' ? .10 : .055;
+  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    const t = i / audio.sampleRate;
+    const phase = 2 * Math.PI * pitch * t;
+    const attack = Math.sin(phase * 5.2) * Math.exp(-t * 320);
+    data[i] = Math.min(1, t * 850) * Math.exp(-6 * t / length)
+      * (.65 * Math.sin(phase) + .25 * Math.sin(phase * 2.01) + .35 * attack);
+  }
+  start(buffer, audio.currentTime, .14);
+}
+
 export function playMustSpin(): void {
   if (!enabled) return;
   stopMustSpin();
+  const requestedSpin = spinGeneration;
   void load('spin').then((buffer) => {
     const audio = context();
-    if (!buffer || !enabled || !audio || !master) return;
+    if (!buffer || !enabled || !audio || !master || requestedSpin !== spinGeneration) return;
     spinGain = audio.createGain();
     spinGain.gain.value = 0.22;
     spinGain.connect(master);
@@ -187,6 +239,7 @@ export function playMustSpin(): void {
 }
 
 export function stopMustSpin(): void {
+  spinGeneration++;
   const audio = ctx;
   const gain = spinGain;
   const source = spinSource;
@@ -248,8 +301,9 @@ export function playMustEpic(): void {
   if (!enabled) return;
   const audio = context();
   if (!audio || !master) return;
+  const requestedEpic = ++epicGeneration;
   void load('epic').then((buffer) => {
-    if (buffer && ctx && enabled) start(buffer, ctx.currentTime, 0.85);
+    if (buffer && ctx && enabled && requestedEpic === epicGeneration) start(buffer, ctx.currentTime, 0.85);
   });
   if (musicGain) {
     const now = audio.currentTime;
@@ -258,7 +312,7 @@ export function playMustEpic(): void {
     musicGain.gain.linearRampToValueAtTime(0.0001, now + 0.25);
   }
   void load('epicMusic').then((buffer) => {
-    if (!buffer || !ctx || !master || !enabled || epicSource) return;
+    if (!buffer || !ctx || !master || !enabled || epicSource || requestedEpic !== epicGeneration) return;
     epicGain = ctx.createGain();
     epicGain.gain.value = 0.0001;
     epicGain.connect(master);
@@ -279,6 +333,7 @@ export function playMustEpic(): void {
 }
 
 export function stopMustEpic(): void {
+  epicGeneration++;
   const audio = ctx;
   const gain = epicGain;
   const source = epicSource;

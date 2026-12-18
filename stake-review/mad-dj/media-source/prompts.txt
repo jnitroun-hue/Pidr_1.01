@@ -1,0 +1,10 @@
+Image generation: built-in image_gen, 2026-12-08.
+Reference: public/img/slots/poster-dj.jpg, original character identity preserved.
+Tile prompt: premium portrait 3:4 MAD DJ game lobby artwork; cracked pale mask, mismatched amber/red eyes, grin, messy black hair, purple headphones, black jacket; DJ behind turntable, cinematic cyan/violet club; large legible chrome MAD DJ title, safe margins; no claims, numbers or casino logos.
+Cover prompt: matching text-free landscape 16:9, DJ right-center, immersive violet/cyan club with crowd silhouettes, breathing room at left; no logos or text.
+Icon prompt: square close-up of same DJ head and headphones, safe margins, cyan/violet edge lighting, bold silhouette on dark navy, no text.
+Masters: tile.png, cover.png, icon.png. Exact-size exports: prepare-media.mjs.
+
+Audio: generate-audio.mjs, original deterministic procedural synthesis, no external samples or recordings. 44.1 kHz 16-bit stereo WAV. 120 BPM, 8-bar background loop. Dedicated spin, land, hit, win, nice, mega, epic, epicMusic, wheel and curtain cues. Peak limited in generated files and dynamics compression at playback. No vocals. Scripts retained for reproducibility.
+
+UI: CSS-rendered buttons and event-driven animations, editable text and reduced-motion support. No rasterized button labels.

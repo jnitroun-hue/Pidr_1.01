@@ -21,4 +21,4 @@ Use these simulation ids with bet replay (`event` = id, `mode` as below). After 
 | super | max in book | 82702 | 3281.48 |
 | super | bonus / free spins | 0 | 249.80 |
 
-Replay query params: `replay=true`, `game=golden-must`, `mode=<mode>`, `event=<id>`, plus `rgs_url` and `amount` from a real session.
+Replay query params: `replay=true`, `game=<actual Studio game ID>`, `mode=<mode>`, `event=<id>`, plus `version=<published replay version>`, `rgs_url`, `currency` and `amount` in millionths of the base stake.

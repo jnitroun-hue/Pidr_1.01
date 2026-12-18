@@ -29,6 +29,7 @@ import { cabinetCopy, useSlotLocale, type SlotLang } from '@/lib/slots/locale';
 import {
   isMustSoundOn,
   playMustBig,
+  playMustCurtain,
   stopMustEpic,
   playMustHit,
   playMustSpin,
@@ -292,7 +293,7 @@ function replayCostLabel(launch: Extract<ReturnType<typeof readStakeLaunch>, { k
 
 export default function SlotPlayer({ query, engineGame, onExit }: {
   query: string;
-  engineGame?: 'golden-must';
+  engineGame?: 'golden-must' | 'mad-dj';
   onExit?: () => void;
 }) {
   const params = useMemo(() => new URLSearchParams(query), [query]);
@@ -511,6 +512,10 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
     setSoundOn(isMustSoundOn());
     return () => stopMustAudio();
   }, [game.id, engineGame]);
+
+  useEffect(() => {
+    if (game.id === 'mad-dj' && phase === 'intro') playMustCurtain();
+  }, [game.id, phase]);
 
   useEffect(() => {
     if (launch.kind === 'local') return;
@@ -1127,6 +1132,7 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
   return (
     <main
       data-engine-game={engineGame}
+      data-performing={rolling || inBonus}
       className={`${styles.stage} ${game.id === 'golden-must' ? styles.stageMust : ''} ${game.id === 'mad-dj' ? styles.stageDj : ''} ${inBonus ? styles.stageBonus : ''} ${pots ? styles.stagePots : ''}`}
       style={{ backgroundImage: `url(${slotBackdrop(game.id)})`, ['--accent' as string]: game.accent }}
     >
@@ -1195,6 +1201,7 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
       )}
 
       <section className={styles.board} data-bomb-stage="" style={{ ['--reels' as string]: String(game.reels), ['--rows' as string]: String(game.rows) }}>
+        {game.id === 'mad-dj' && <div className={styles.djEqualizer} aria-hidden="true">{Array.from({ length: 16 }, (_, index) => <i key={index} style={{ ['--bar' as string]: index }} />)}</div>}
         {game.id === 'mad-dj' ? (
           <div
             className={styles.deckHero}

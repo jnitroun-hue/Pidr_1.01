@@ -53,7 +53,7 @@ function moneyPlain(value: number, gram: boolean): string {
 
 function mathRule(game: SlotGame, bet: number, gram: boolean): string {
   if (game.id === 'mad-dj') {
-    return 'Поле 5×5. Кластер из 5–7, 8–11 и 12+ одинаковых символов, соединённых сторонами, платит от всей ставки. Дикий входит в кластер. Бомба, стрелки Ways и Nudge сами не платят: бомба красит соседей и становится дикой, стрелка режет свою строку, Nudge умножает кластер на своём барабане.';
+    return 'Поле 5×5. Кластер из 5–7, 8–11 и 12+ одинаковых символов, соединённых сторонами, платит от всей ставки. Дикий входит в кластер. Бомба, стрелки Ways и Nudge сами не платят: бомба красит соседей и становится дикой, стрелка режет свою строку, Nudge умножает кластер на своём барабане. Множители нескольких затронутых барабанов перемножаются, каждый один раз: x2 и x3 дают x6.';
   }
   if (game.mechanic === 'lines' || game.mechanic === 'both-ways') {
     const lines = game.lines.length;
@@ -75,7 +75,7 @@ function mathRule(game: SlotGame, bet: number, gram: boolean): string {
 
 function mathRuleEn(game: SlotGame, bet: number, gram: boolean): string {
   if (game.id === 'mad-dj') {
-    return 'A 5×5 board. A cluster of 5–7, 8–11 and 12+ matching symbols connected by sides pays from the whole stake. Wild joins the cluster. The bomb, Ways arrows and Nudge do not pay on their own: the bomb paints its neighbours and becomes wild, an arrow cuts its row, and Nudge multiplies a cluster on its reel.';
+    return 'A 5×5 board. A cluster of 5–7, 8–11 and 12+ matching symbols connected by sides pays from the whole stake. Wild joins the cluster. The bomb, Ways arrows and Nudge do not pay on their own: the bomb paints its neighbours and becomes wild, an arrow cuts its row, and Nudge multiplies a cluster on its reel. Multipliers on different reels touched by a cluster multiply together, once per reel: x2 and x3 give x6.';
   }
   if (game.mechanic === 'lines' || game.mechanic === 'both-ways') {
     const lines = game.lines.length;

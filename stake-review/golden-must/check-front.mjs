@@ -36,6 +36,8 @@ try {
     const currency = scenario === 'social-gc' ? 'XGC' : social ? 'XSC' : 'USD';
     const currentBalance = { ...balance, currency };
     const base = 0.25;
+    const cost = base * ({ base: 1, ante: 1.5, feature: 100, super: 500 })[mode];
+    if (scenario === 'resume') currentBalance.amount -= cost * 1e6;
     const payout = book.payoutMultiplier / 100 * base;
     const round = { amount: base * 1e6, mode, state: book.events, active: payout > 0,
       payoutMultiplier: book.payoutMultiplier / 100, payout: Math.round(payout * 1e6) };
@@ -44,6 +46,12 @@ try {
     let closeFailed = false;
     let playFailed = false;
     page.on('pageerror', error => errors.push(error.message));
+    page.on('console', msg => {
+      if (msg.type() !== 'error') return;
+      if (scenario === 'recover' && msg.text().includes('503')) return;
+      if (scenario === 'lost-play' && msg.text().includes('ERR_FAILED')) return;
+      errors.push(msg.text());
+    });
     await page.route('**/*', async route => {
       const req = route.request(), url = new URL(req.url());
       if (url.origin === origin && url.pathname.startsWith(prefix)) {
@@ -53,10 +61,12 @@ try {
         calls.push(url.pathname);
         const config = { betLevels: [250000], defaultBetLevel: 250000,
           minBet: 250000, maxBet: 1000000, stepBet: 250000,
-          jurisdiction: { disabledTurbo: true, disabledSpacebar: true },
+          jurisdiction: { disabledTurbo: true, disabledSpacebar: true, disabledAutoplay: social,
+            disabledBuyFeature: scenario === 'loss', displayRTP: social, displayNetPosition: social, displaySessionTimer: social },
           gameModes: modes.map(mode => ({ mode, costMultiplier: mode === 'super' ? 500 : mode === 'feature' ? 100 : mode === 'ante' ? 1.5 : 1, maxBet: 1 })) };
         if (url.pathname === '/wallet/authenticate') return route.fulfill({ json: { balance: currentBalance, config, round: scenario === 'resume' || closeFailed || playFailed ? round : undefined } });
         if (url.pathname === '/wallet/play') {
+          currentBalance.amount -= cost * 1e6;
           assert.deepEqual(req.postDataJSON(), { sessionID: 'test', amount: 250000, mode });
           if (scenario === 'lost-play' && !playFailed) {
             playFailed = true;
@@ -69,6 +79,7 @@ try {
             closeFailed = true;
             return route.fulfill({ status: 503, json: { message: 'Temporary interruption' } });
           }
+          currentBalance.amount += round.payout;
           return route.fulfill({ json: { balance: currentBalance } });
         }
         if (url.pathname === '/bet/replay/studio-uuid/1/ANTE/2') return route.fulfill({ json: { state: book.events, costMultiplier: 1.5, payoutMultiplier: round.payoutMultiplier } });
@@ -86,27 +97,48 @@ try {
     const spin = page.getByRole('button', { name: replay ? /^Play /i : /^spin /i });
     if (scenario !== 'resume') {
       await spin.waitFor({ timeout: 8000 }).catch(e => { throw Error(errors.join(', ') || e.message); });
-      if (scenario === 'base' && process.env.GOLDEN_MUST_PREVIEW) {
-        await page.screenshot({ path: process.env.GOLDEN_MUST_PREVIEW });
-        for (const viewport of [{ width: 1280, height: 720 }, { width: 667, height: 375 }, { width: 400, height: 300 }]) {
+      if (scenario === 'base') {
+        for (const [width, height] of [[360,800],[390,844],[412,915],[768,1024],[1920,1080],[667,375],[400,300]]) {
+          const viewport = { width, height };
           await page.setViewportSize(viewport);
           await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-          await page.screenshot({ path: process.env.GOLDEN_MUST_PREVIEW.replace('.png', `-${viewport.width}x${viewport.height}.png`) });
+          if (process.env.GOLDEN_MUST_PREVIEW) await page.screenshot({ path: process.env.GOLDEN_MUST_PREVIEW.replace('.png', `-${width}x${height}.png`) });
+          assert(await page.locator('footer button:visible').evaluateAll(buttons => buttons.length > 0 && buttons.every(b => {
+            const r = b.getBoundingClientRect();
+            return r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+          })), 'Controls clipped at ' + width);
           const frame = await page.locator('section [data-skin="golden-must"]').last().boundingBox();
           const header = await page.locator('header').boundingBox();
           const footer = await page.locator('footer').boundingBox();
           assert(frame && header && footer);
+          if (width < height) assert(Math.abs(frame.x + frame.width / 2 - width / 2) <= 1, 'Off-centre board at ' + width);
+          if (width < height) {
+            const offset = await page.locator('section [data-skin="golden-must"]').last().evaluate(board => {
+              const stage = board.closest('[data-engine-game]');
+              const game = stage.dataset.engineGame;
+              delete stage.dataset.engineGame;
+              try {
+                const rect = board.getBoundingClientRect();
+                return rect.left + rect.width / 2 - innerWidth / 2;
+              } finally { stage.dataset.engineGame = game; }
+            });
+            assert(Math.abs(offset) <= 1, 'Off-centre without Studio CSS at ' + width + ': ' + offset);
+          }
           assert(frame.x >= 0 && frame.x + frame.width <= viewport.width + 1);
           assert(frame.y >= header.y + header.height - 1);
           assert(frame.y + frame.height <= viewport.height + 1);
           const overlapsFooter = frame.x < footer.x + footer.width && frame.x + frame.width > footer.x
             && frame.y < footer.y + footer.height && frame.y + frame.height > footer.y;
           assert(!overlapsFooter, 'Board is hidden by the controls at ' + viewport.width);
+          console.log(width, height, 'layout OK');
         }
         await page.setViewportSize({ width: 390, height: 844 });
       }
       assert.equal(await page.getByRole('button', { name: /^(English|Русский)$/ }).count(), 0);
       if (social) {
+        assert.equal(await page.getByRole('button', { name: /^Auto/i }).count(), 0);
+        assert.match(await page.locator('header').innerText(), /RTP.*96\.51%/);
+        assert.match(await page.locator('header').innerText(), /Net/i);
         assert(await page.getByRole('button', { name: /^Feature/ }).isVisible());
         assert.equal(await page.getByRole('button', { name: /^Buy/ }).count(), 0);
         await page.getByRole('button', { name: 'Info', exact: true }).click();
@@ -118,6 +150,8 @@ try {
         await page.getByRole('button', { name: 'Close', exact: true }).click();
       }
       if (!replay) {
+        if (scenario === 'loss') assert.equal(await page.getByRole('button', { name: /^Buy/ }).count(), 0);
+        assert.match(await page.locator('[data-slot-price]').innerText(), /0\.25/);
         assert(await page.getByRole('button', { name: /Turbo/ }).isDisabled());
         await page.keyboard.press('Space');
       }
@@ -147,6 +181,10 @@ try {
     const expectedAmount = payout.toFixed(2);
     const expectedWin = !payout ? '—' : social ? expectedAmount + (currency === 'XGC' ? ' GC' : ' SC') : '$' + expectedAmount;
     assert.equal(await page.locator('[data-slot-win]').innerText(), expectedWin, scenario);
+    if (!replay) {
+      const amount = (1000 - cost + payout).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6, useGrouping: false });
+      assert.equal(await page.locator('[data-slot-balance]').innerText(), social ? amount + (currency === 'XGC' ? ' GC' : ' SC') : '$' + amount, scenario);
+    }
     if (replay) {
       await page.getByRole('button', { name: /^Play Again/ }).click();
       await page.waitForFunction(() => Array.from(document.querySelectorAll('button')).some(button => !button.disabled && button.innerText.includes('Play Again')));

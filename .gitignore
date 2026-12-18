@@ -79,3 +79,6 @@ stake-review/**/books_*.jsonl.zst
 !stake-review/golden-must/for-review/*.en.md
 !stake-review/KAK-OTPRAVIT-NA-STAKE.md
 !stake-review/golden-must/not-ready.md
+!stake-review/golden-must/STAKE_READINESS_REPORT.md
+!stake-review/mad-dj/not-ready.md
+!stake-review/mad-dj/for-review/*.en.md

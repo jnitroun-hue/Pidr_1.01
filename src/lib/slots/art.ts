@@ -171,7 +171,7 @@ const LOGO: Record<string, string> = {
   'fairy-glade': `${BASE}/logo-fairy.jpg`,
   'ash-dragon': `${BASE}/logo-dragon.jpg`,
   'frost-queen': `${BASE}/logo-frost.jpg`,
-  'mad-dj': `${BASE}/logo-dj.jpg`,
+  'mad-dj': `${BASE}/logo-dj-v2.svg`,
 };
 
 export function slotLogo(gameId: string): string {

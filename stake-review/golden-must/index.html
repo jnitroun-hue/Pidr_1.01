@@ -8,6 +8,11 @@
     * { box-sizing: border-box; }
     body { margin: 0; background: #100b08; color: #fff; font-family: system-ui, sans-serif; touch-action: manipulation; }
     button { font: inherit; }
+    @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+      footer[data-skin="golden-must"] button,
+      footer[data-skin="golden-must"] div { min-width: 0; }
+      footer[data-skin="golden-must"] button { padding-inline: 1px; }
+    }
   </style>
   <link rel="stylesheet" href="./game.css">
 </head>
