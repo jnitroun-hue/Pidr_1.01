@@ -343,6 +343,29 @@
 .stageMust { --chrome: 348px; }
 .stageMust .board { --plaque: 92px; }
 
+@media (min-width: 981px) and (min-height: 501px) {
+  .stageMust:not([data-engine-game]) .board {
+    justify-content: center;
+    align-items: center;
+    padding: 0 12px;
+    --plaque: 78px;
+    --cell: min(148px, calc((100cqh - 136px) / 5), calc((100cqw - 420px) / 5));
+  }
+  .stageMust:not([data-engine-game]) .frameWrap { margin: 0; max-width: 100%; }
+  .stageMust:not([data-engine-game]) .hero {
+    display: block;
+    object-fit: contain;
+    object-position: right bottom;
+    width: min(20vw, 35cqh, 310px);
+    max-width: calc((100cqw - 5 * var(--cell)) / 2 - 48px);
+    height: 85%;
+    bottom: max(4%, calc((100cqh - 5 * var(--cell) - 120px) / 2));
+    left: auto;
+    right: calc(50% + 2.5 * var(--cell) + 32px);
+  }
+  .stageMust:not([data-engine-game]) .hud { padding-right: max(112px, env(safe-area-inset-right)); }
+}
+
 .vignette {
   pointer-events: none;
   position: absolute;
