@@ -2,11 +2,10 @@
 
 import { cabinetCopy, spinWord, useSlotLocale } from '@/lib/slots/locale';
 import type { ReelSpeed } from '@/lib/slots/speed';
-import standard from './GameConsole.module.css';
-import golden from './GoldenConsole.module.css';
-import { playGoldenControl } from '@/lib/slots/mustSound';
+import styles from './GameConsole.module.css';
+import GoldenConsole from './GoldenConsole';
 
-type Props = {
+export type GameConsoleProps = {
   gameId: string;
   locked: boolean;
   spinning: boolean;
@@ -61,11 +60,10 @@ const THEME: Record<string, Theme> = {
   'mad-dj': { spin: 'БИТ', bg: '#120818', panel: '#2a1040', accent: '#e879f9', ink: '#1a0a24', text: '#fae8ff' },
 };
 
-export default function GameConsole(props: Props) {
-  const isGolden = props.gameId === 'golden-must';
-  const styles = isGolden ? golden : standard;
+export default function GameConsole(props: GameConsoleProps) {
   const theme = THEME[props.gameId] ?? THEME['golden-must'];
   const { lang, social } = useSlotLocale();
+  if (props.gameId === 'golden-must') return <GoldenConsole {...props} />;
   const copy = cabinetCopy(lang, social);
   const speedLabel = props.speed === 'fast' ? copy.speedFast : props.speed === 'mid' ? copy.speedMid : copy.speedSlow;
   const keyLabel = lang === 'ru' ? props.winKey : props.winKey === 'Пути' ? copy.ways : props.winKey === 'Поле' ? copy.grid : copy.lines;
@@ -74,13 +72,6 @@ export default function GameConsole(props: Props) {
       className={styles.shell}
       data-skin={props.gameId}
       data-replay={props.replay || undefined}
-      onClickCapture={isGolden ? event => {
-        const button = (event.target as Element).closest('button');
-        if (!button || button.disabled) return;
-        playGoldenControl(button.classList.contains(golden.spin) ? 'spin'
-          : button.classList.contains(golden.buy) ? 'buy'
-          : button.closest('.' + golden.stake) ? 'step' : 'switch');
-      } : undefined}
       style={{
         ['--bg' as string]: theme.bg,
         ['--panel' as string]: theme.panel,
@@ -98,13 +89,11 @@ export default function GameConsole(props: Props) {
         <div className={styles.play}>
           {props.allowBuy !== false ? (
             <button type="button" className={styles.buy} data-skin={props.gameId} disabled={props.locked} onClick={props.onBuy}>
-              {isGolden && <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 5l7 6 6-9 6 9 7-6-4 13H7zM8 22h16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/></svg>}
               <b>{copy.buy}</b>
               <small>{copy.buyHint}</small>
             </button>
           ) : null}
           <button type="button" className={styles.spin} aria-busy={props.spinning} disabled={props.spinning || props.allowSpin === false} onClick={props.onSpin}>
-            {isGolden && <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 18A15 15 0 0 1 32 11l2 3m0-9v9h-9M35 22A15 15 0 0 1 8 29l-2-3m0 9v-9h9"/></svg>}
             <b>{props.spinning ? '…' : (props.replay ? (props.replayStarted ? (lang === 'en' ? 'Play Again' : 'Ещё раз') : (lang === 'en' ? 'Play' : 'Смотреть')) : spinWord(lang, props.gameId, theme.spin))}</b>
             <small>{props.stakeLabel}</small>
           </button>

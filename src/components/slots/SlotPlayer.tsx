@@ -1252,10 +1252,10 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
             {cue && heroSrc && phase !== 'pick' && game.id !== 'mad-dj' ? (
               <img key={actToken} className={`${styles.bonusHero} ${sideHeroClass(game.id, cue)}`} src={heroSrc} alt="" draggable={false} />
             ) : null}
-            <div className={styles.winPlaque} data-skin={game.id} data-hot={!rolling && (phase === 'pick' ? pickTotal : winSoFar) > 0 ? '1' : undefined}>
+            {(game.id !== 'golden-must' || phase === 'pick') && <div className={styles.winPlaque} data-skin={game.id} data-hot={!rolling && (phase === 'pick' ? pickTotal : winSoFar) > 0 ? '1' : undefined}>
               <span>{copy.win}</span>
               <WinFigure value={phase === 'pick' ? pickTotal : winSoFar} format={money} />
-            </div>
+            </div>}
             {counter ? <em className={styles.counter}>{feature ? bonusTitle(game, lang) : ''} · {counter.step}/{counter.total}</em> : null}
             {ribbon ? <em className={styles.ribbon}>{translateRibbon(ribbon, game, lang)}</em> : null}
           </div>

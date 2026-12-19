@@ -39,4 +39,29 @@ try {
     assert(Math.abs(offset)<1 && frame.y+frame.height <= footer.y+1);
     if (width > 980) assert(footer.height <= 130);
   }
+  const control = name => page.locator('footer').getByRole('button', { name });
+  const price = () => page.locator('[data-slot-price]').innerText();
+  const balance = await page.locator('[data-slot-balance]').innerText();
+  for (const [width, height] of [[390,844],[1536,864]]) {
+    await page.setViewportSize({width,height});
+    const initial = await price();
+    await control('Больше').click();
+    assert.notEqual(await price(), initial);
+    await control('Меньше').click();
+    assert.equal(await price(), initial);
+    await control(/^Анте/).click();
+    assert.notEqual(await price(), initial);
+    await control(/^Анте/).click();
+    assert.equal(await price(), initial);
+    const turbo = control(/^Турбо/);
+    const speed = await turbo.getAttribute('aria-label');
+    await turbo.click();
+    assert.notEqual(await turbo.getAttribute('aria-label'), speed);
+    assert.equal(await page.locator('[data-slot-balance]').innerText(), balance);
+    console.log(width, 'bet, ante and speed OK');
+  }
+  const max = control('Максимальная ставка');
+  await max.click();
+  assert.equal(await max.getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('[data-slot-balance]').innerText(), balance);
 } finally { await browser.close(); }

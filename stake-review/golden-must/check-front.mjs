@@ -98,6 +98,15 @@ try {
     if (scenario !== 'resume') {
       await spin.waitFor({ timeout: 8000 }).catch(e => { throw Error(errors.join(', ') || e.message); });
       if (scenario === 'base') {
+        const duration = await page.evaluate(async () => {
+          const ctx = new AudioContext();
+          try {
+            const response = await fetch('./sfx/must/velvet-hour.wav');
+            const music = await ctx.decodeAudioData(await response.arrayBuffer());
+            return music.numberOfChannels === 2 ? music.duration : 0;
+          } finally { await ctx.close(); }
+        });
+        assert.equal(duration, 40);
         for (const [width, height] of [[360,800],[390,844],[412,915],[768,1024],[1920,1080],[667,375],[400,300]]) {
           const viewport = { width, height };
           await page.setViewportSize(viewport);
@@ -107,11 +116,21 @@ try {
             const r = b.getBoundingClientRect();
             return r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
           })), 'Controls clipped at ' + width);
+          const unusable = await page.locator('footer button:visible').evaluateAll(buttons => buttons.filter(b => {
+            const r = b.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            if (!b.contains(hit) || b.scrollWidth > b.clientWidth + 1) return true;
+            if (b.innerText !== 'MAX') return false;
+            const range = document.createRange();
+            range.selectNodeContents(b);
+            return range.getClientRects().length > 1;
+          }).map(b => b.ariaLabel || b.innerText));
+          assert.deepEqual(unusable, [], 'Covered or overflowing buttons at ' + width + ': ' + unusable);
           const frame = await page.locator('section [data-skin="golden-must"]').last().boundingBox();
           const header = await page.locator('header').boundingBox();
           const footer = await page.locator('footer').boundingBox();
           assert(frame && header && footer);
-          if (width < height) assert(Math.abs(frame.x + frame.width / 2 - width / 2) <= 1, 'Off-centre board at ' + width);
+          if (height > 500) assert(Math.abs(frame.x + frame.width / 2 - width / 2) <= 1, 'Off-centre board at ' + width);
           if (width < height) {
             const offset = await page.locator('section [data-skin="golden-must"]').last().evaluate(board => {
               const stage = board.closest('[data-engine-game]');

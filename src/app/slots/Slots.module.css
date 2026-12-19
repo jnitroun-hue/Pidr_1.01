@@ -343,29 +343,6 @@
 .stageMust { --chrome: 348px; }
 .stageMust .board { --plaque: 92px; }
 
-@media (min-width: 981px) and (min-height: 501px) {
-  .stageMust:not([data-engine-game]) .board {
-    justify-content: center;
-    align-items: center;
-    padding: 0 12px;
-    --plaque: 78px;
-    --cell: min(148px, calc((100cqh - 136px) / 5), calc((100cqw - 420px) / 5));
-  }
-  .stageMust:not([data-engine-game]) .frameWrap { margin: 0; max-width: 100%; }
-  .stageMust:not([data-engine-game]) .hero {
-    display: block;
-    object-fit: contain;
-    object-position: right bottom;
-    width: min(20vw, 35cqh, 310px);
-    max-width: calc((100cqw - 5 * var(--cell)) / 2 - 48px);
-    height: 85%;
-    bottom: max(4%, calc((100cqh - 5 * var(--cell) - 120px) / 2));
-    left: auto;
-    right: calc(50% + 2.5 * var(--cell) + 32px);
-  }
-  .stageMust:not([data-engine-game]) .hud { padding-right: max(112px, env(safe-area-inset-right)); }
-}
-
 .vignette {
   pointer-events: none;
   position: absolute;
@@ -3745,29 +3722,29 @@
 }
 
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
-  .stage:is([data-engine-game='golden-must'], [data-engine-game='mad-dj']) {
+  .stage:is(.stageMust, [data-engine-game='mad-dj']) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(170px, 42vw, 300px);
     grid-template-rows: 38px minmax(0, 1fr);
   }
 
-  .stage:is([data-engine-game='golden-must'], [data-engine-game='mad-dj']) .hud {
+  .stage:is(.stageMust, [data-engine-game='mad-dj']) .hud {
     grid-column: 1 / -1;
     padding: 2px 6px;
   }
 
-  .stage:is([data-engine-game='golden-must'], [data-engine-game='mad-dj']) .wordmark {
+  .stage:is(.stageMust, [data-engine-game='mad-dj']) .wordmark {
     height: 32px;
   }
 
-  .stage:is([data-engine-game='golden-must'], [data-engine-game='mad-dj']) .hudLang {
+  .stage:is(.stageMust, [data-engine-game='mad-dj']) .hudLang {
     width: 32px;
     height: 32px;
     min-width: 32px;
     min-height: 32px;
   }
 
-  .stage:is([data-engine-game='golden-must'], [data-engine-game='mad-dj']) .board {
+  .stage:is(.stageMust, [data-engine-game='mad-dj']) .board {
     --hero-col: 0px;
     --plaque: 40px;
     --frame-pad: 4px;
@@ -3780,23 +3757,23 @@
     align-items: center;
   }
 
-  .stage:is([data-engine-game='golden-must'], [data-engine-game='mad-dj']) .hero {
+  .stage:is(.stageMust, [data-engine-game='mad-dj']) .hero {
     display: none;
   }
 
-  .stage:is([data-engine-game='golden-must'], [data-engine-game='mad-dj']) .winPlaque {
+  .stage:is(.stageMust, [data-engine-game='mad-dj']) .winPlaque {
     width: calc(var(--reels) * var(--cell) + (var(--reels) - 1) * var(--reel-gap) + 2 * var(--frame-pad));
     height: 36px;
     min-height: 36px;
     max-height: 36px;
   }
 
-  .stage:is([data-engine-game='golden-must'], [data-engine-game='mad-dj']) .winPlaque span {
+  .stage:is(.stageMust, [data-engine-game='mad-dj']) .winPlaque span {
     top: 24%;
     font-size: 7px;
   }
 
-  .stage:is([data-engine-game='golden-must'], [data-engine-game='mad-dj']) .winPlaque strong {
+  .stage:is(.stageMust, [data-engine-game='mad-dj']) .winPlaque strong {
     top: 44%;
     font-size: 12px;
   }
@@ -3817,4 +3794,31 @@
 @media (max-width: 980px) { .stage[data-engine-game='mad-dj'] .deckHero { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .stageDj *, .stageDj *::before, .stageDj *::after { animation: none !important; transition: none !important; }
+}
+
+@media (min-width: 981px) and (min-height: 501px) {
+  .stage.stageMust .board {
+    justify-content: center;
+    align-items: center;
+    padding: 0 12px;
+    --plaque: 66px;
+    --cell: min(178px, calc((100cqh - var(--plaque)) / 5), calc((100cqw - 420px) / 5));
+  }
+  .stage.stageMust .board:has(.winPlaque) { --plaque: 142px; }
+  .stage.stageMust .bonusHero { display: none; }
+  .stage.stageMust .ribbonRow { min-height: 28px; }
+  .stage.stageMust .frameWrap { margin: 0; max-width: 100%; }
+  .stage.stageMust .hero {
+    position: absolute;
+    display: block;
+    object-fit: contain;
+    object-position: right bottom;
+    width: min(20vw, 35cqh, 310px);
+    max-width: calc((100cqw - 5 * var(--cell)) / 2 - 48px);
+    height: 85%;
+    bottom: max(4%, calc((100cqh - 5 * var(--cell) - 48px) / 2));
+    left: auto;
+    right: calc(50% + 2.5 * var(--cell) + 32px);
+  }
+  .stageMust:not([data-engine-game]) .hud { padding-right: max(112px, env(safe-area-inset-right)); }
 }

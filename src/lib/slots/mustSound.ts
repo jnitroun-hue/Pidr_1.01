@@ -6,7 +6,7 @@ type Clip = 'bed' | 'spin' | 'stop' | 'hit' | 'win' | 'land' | 'nice' | 'mega' |
 export type SoundKit = 'must' | 'arrow' | 'dj';
 
 const BEDS: Record<SoundKit, string> = {
-  must: '/sfx/must/bed-zap.wav',
+  must: '/sfx/must/velvet-hour.wav',
   arrow: '/sfx/arrow/bed-sun.wav',
   dj: '/sfx/dj/v2/bed.wav',
 };
