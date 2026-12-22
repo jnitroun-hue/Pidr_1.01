@@ -1,0 +1,13 @@
+node_modules
+.next*
+.data*
+.git
+*.log
+.env*
+test-results
+backup*
+docs/*.png
+
+*.env
+*.key
+*.pem

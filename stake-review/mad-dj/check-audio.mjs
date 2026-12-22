@@ -44,6 +44,6 @@ await settle();
 assert.equal(active.size, 0, 'Unmount invalidates pending effects');
 sound.setSlotSoundKit('must'); sound.playMustWin(); await settle(); sound.stopMustAudio();
 sound.setSlotSoundKit('dj'); sound.playMustWin(); await settle(); sound.stopMustAudio();
-assert(requests.includes('/sfx/must/win-silk.wav') && requests.includes('/sfx/dj/v2/win.wav'), 'Effect cache must be specific to sound kit');
+assert(requests.includes('/sfx/must/encore/win.wav') && requests.includes('/sfx/dj/v2/win.wav'), 'Effect cache must be specific to sound kit');
 assert.equal(active.size, 0);
 console.log('Audio lifecycle: late loads, mute, unmount and kit switch OK');

@@ -2,15 +2,18 @@
 
 const KEY = 'must_sound_enabled';
 
+type GoldenCue = 'trigger' | 'reveal' | 'nice' | 'mega' | 'epic' | 'super' | 'maximum' | 'finale';
+type GoldenClip = GoldenCue | 'bonus' | 'press' | 'step' | 'switch' | 'buy';
 type Clip = 'bed' | 'spin' | 'stop' | 'hit' | 'win' | 'land' | 'nice' | 'mega' | 'epic' | 'epicMusic' | 'wheel' | 'curtain';
 export type SoundKit = 'must' | 'arrow' | 'dj';
 
 const BEDS: Record<SoundKit, string> = {
-  must: '/sfx/must/velvet-hour.wav',
+  must: '/sfx/must/encore/bed.wav',
   arrow: '/sfx/arrow/bed-sun.wav',
   dj: '/sfx/dj/v2/bed.wav',
 };
 
+// Green Arrow still uses the original shared effects.
 const URLS: Record<Exclude<Clip, 'bed'>, string> = {
   spin: '/sfx/must/spin-silk.wav',
   stop: '/sfx/must/land-silk.wav',
@@ -36,6 +39,10 @@ let epicGain: GainNode | null = null;
 let enabled = true;
 let kit: SoundKit | null = null;
 let generation = 0;
+let inFeature = false;
+let musicVersion = 0;
+let cueVersion = 0;
+let fanfare: AudioBufferSourceNode | null = null;
 let spinGeneration = 0;
 let epicGeneration = 0;
 const cache = new Map<string, Promise<AudioBuffer | null>>();
@@ -84,21 +91,29 @@ function context(): AudioContext | null {
 }
 
 export function setSlotSoundKit(next: SoundKit | null): void {
-  if (next === kit) return;
+  if (next === kit) {
+    inFeature = false;
+    return;
+  }
   stopMustAudio();
   kit = next;
+  inFeature = false;
   stopNode(bedSource);
   bedSource = null;
   musicGain = null;
 }
 
-function clipUrl(clip: Clip): string | null {
+function clipUrl(clip: Clip | GoldenClip): string | null {
+  if (kit === 'must') {
+    const name = clip === 'stop' ? 'land' : clip === 'epicMusic' ? 'epic' : clip;
+    return `/sfx/must/encore/${name}.wav`;
+  }
   if (clip === 'bed') return kit ? BEDS[kit] : null;
   if (kit === 'dj') return `/sfx/dj/v2/${clip === 'stop' ? 'land' : clip}.wav`;
-  return URLS[clip];
+  return clip in URLS ? URLS[clip as keyof typeof URLS] : null;
 }
 
-function load(clip: Clip): Promise<AudioBuffer | null> {
+function load(clip: Clip | GoldenClip): Promise<AudioBuffer | null> {
   if (!enabled) return Promise.resolve(null);
   const audio = context();
   const url = clipUrl(clip);
@@ -152,11 +167,14 @@ export function unlockMustSound(): Promise<void> {
 export function playMustMusic(): void {
   if (!enabled || !kit || bedSource) return;
   const wanted = kit;
-  void load('bed').then((buffer) => {
+  const version = musicVersion;
+  void load(kit === 'must' && inFeature ? 'bonus' : 'bed').then((buffer) => {
+    if (version !== musicVersion) return;
     const audio = context();
     if (!buffer || !enabled || kit !== wanted || bedSource || !audio || !master) return;
     musicGain = audio.createGain();
-    musicGain.gain.value = 0.34;
+    musicGain.gain.value = kit === 'must' ? 0 : 0.34;
+    if (kit === 'must') musicGain.gain.linearRampToValueAtTime(fanfare ? .11 : .31, audio.currentTime + .45);
     musicGain.connect(master);
     const source = audio.createBufferSource();
     source.buffer = buffer;
@@ -175,6 +193,9 @@ function stopNode(source: AudioBufferSourceNode | null) {
 
 export function stopMustAudio(): void {
   generation++;
+  musicVersion++;
+  cueVersion++;
+  fanfare = null;
   spinGeneration++;
   epicGeneration++;
   stopNode(epicSource);
@@ -199,29 +220,67 @@ export function setMustSoundOn(next: boolean): void {
   if (!next) stopMustAudio();
 }
 
-/** Short mechanical attack and a quieter brass overtone for the Golden Must controls. */
+export function setGoldenFeature(active: boolean): void {
+  if (kit !== 'must' || active === inFeature) return;
+  inFeature = active;
+  musicVersion++;
+  if (bedSource && ctx && musicGain) {
+    const now = ctx.currentTime;
+    musicGain.gain.cancelScheduledValues(now);
+    musicGain.gain.setTargetAtTime(0, now, .09);
+    bedSource.stop(now + .42);
+    live.add(bedSource);
+    const fading = bedSource;
+    fading.onended = () => live.delete(fading);
+  }
+  bedSource = null;
+  musicGain = null;
+  if (enabled && ctx?.state === 'running') playMustMusic();
+}
+
+function duck(level: number) {
+  if (!musicGain || !ctx) return;
+  const now = ctx.currentTime;
+  musicGain.gain.cancelScheduledValues(now);
+  musicGain.gain.setTargetAtTime(level, now, .09);
+}
+
+function endGoldenCue() {
+  cueVersion++;
+  stopNode(fanfare);
+  fanfare = null;
+  duck(.31);
+}
+
+export function playGoldenCue(clip: GoldenCue): void {
+  if (!enabled || kit !== 'must') return;
+  endGoldenCue();
+  const version = cueVersion;
+  void load(clip).then(buffer => {
+    if (!buffer || !ctx || version !== cueVersion || kit !== 'must') return;
+    const source = start(buffer, ctx.currentTime, .54);
+    if (!source) return;
+    fanfare = source;
+    duck(.11);
+    source.onended = () => {
+      live.delete(source);
+      if (fanfare === source) { fanfare = null; duck(.31); }
+    };
+  });
+}
+
 export function playGoldenControl(kind: 'spin' | 'buy' | 'step' | 'switch'): void {
   if (!enabled || kit !== 'must') return;
-  const audio = context();
-  if (!audio || !master) return;
-  if (audio.state === 'suspended') void audio.resume().catch(() => undefined);
-  const pitch = { spin: 220, buy: 440, step: 660, switch: 330 }[kind];
-  const length = kind === 'buy' ? .16 : kind === 'spin' ? .10 : .055;
-  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) {
-    const t = i / audio.sampleRate;
-    const phase = 2 * Math.PI * pitch * t;
-    const attack = Math.sin(phase * 5.2) * Math.exp(-t * 320);
-    data[i] = Math.min(1, t * 850) * Math.exp(-6 * t / length)
-      * (.65 * Math.sin(phase) + .25 * Math.sin(phase * 2.01) + .35 * attack);
-  }
-  start(buffer, audio.currentTime, .14);
+  void unlockMustSound().catch(() => undefined);
+  void load(kind === 'spin' ? 'press' : kind).then(buffer => {
+    if (buffer && ctx) start(buffer,ctx.currentTime,.32);
+  });
 }
 
 export function playMustSpin(): void {
   if (!enabled) return;
   stopMustSpin();
+  if (kit === 'must' && fanfare && !inFeature) endGoldenCue();
   const requestedSpin = spinGeneration;
   void load('spin').then((buffer) => {
     const audio = context();
@@ -280,6 +339,7 @@ export function playMustWin(delay = 0): void {
 }
 
 export function playMustBig(tier: 'nice' | 'mega' | 'epic'): void {
+  if (kit === 'must') return playGoldenCue(tier);
   if (tier === 'epic') {
     playMustEpic();
     return;

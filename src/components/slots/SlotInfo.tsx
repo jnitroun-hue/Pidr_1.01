@@ -29,6 +29,7 @@ function modeTitle(name: string, en: boolean): string {
   if (name === 'super') return en ? 'Super feature' : 'Супер-бонус';
   return name;
 }
+import GoldenRules from './GoldenRules';
 import styles from './SlotInfo.module.css';
 
 type Props = { engineCurrency?: string; game: SlotGame; bet: number; gram: boolean; onClose: () => void };
@@ -175,6 +176,13 @@ export default function SlotInfo({ game, bet, gram, engineCurrency, onClose }: P
   const wilds = game.symbols.filter((symbol) => symbol.wild && !symbol.multiplier);
   const multipliers = game.symbols.filter((symbol) => symbol.multiplier);
   const extras = game.symbols.filter((symbol) => symbol.orb || symbol.mystery);
+  if (game.id === 'golden-must') {
+    return <GoldenRules game={game} onClose={onClose} disclaimer={engineCurrency ? say(STAKE_DISCLAIMER) : ''}
+      base={engineCurrency ? formatStake(bet, engineCurrency) : formatPay(bet, gram) + (gram ? ' GRAM' : '')}
+      pay={(symbol, coefficient) => engineCurrency
+        ? formatStake(payout(game, 100, coefficient, symbol) * bet / 100, engineCurrency)
+        : formatPay(payout(game, bet, coefficient, symbol), gram)} />;
+  }
   const ordered = [...game.symbols].sort((a, b) => symbolRank(a) - symbolRank(b) || a.pays[2] - b.pays[2]);
   return (
     <div className={styles.back} onClick={onClose}>

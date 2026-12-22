@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { createReadStream } from 'node:fs';
+import { createReadStream, readdirSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { createZstdDecompress } from 'node:zlib';
 import { chromium } from 'playwright-core';
@@ -43,6 +43,14 @@ try {
       payoutMultiplier: book.payoutMultiplier / 100, payout: Math.round(payout * 1e6) };
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
     const calls = [], errors = [];
+    const samples = new Set();
+    page.on('request',req=>{
+      const file = new URL(req.url()).pathname;
+      if(file.endsWith('.wav')) {
+        if(!file.startsWith(prefix+'sfx/must/encore/')) errors.push('Old audio '+file);
+        samples.add(path.basename(file));
+      }
+    });
     let closeFailed = false;
     let playFailed = false;
     page.on('pageerror', error => errors.push(error.message));
@@ -98,15 +106,24 @@ try {
     if (scenario !== 'resume') {
       await spin.waitFor({ timeout: 8000 }).catch(e => { throw Error(errors.join(', ') || e.message); });
       if (scenario === 'base') {
-        const duration = await page.evaluate(async () => {
+        const names = readdirSync(path.join(front,'sfx/must/encore')).filter(n=>n.endsWith('.wav'));
+        assert.equal(names.length,20);
+        const durations = await page.evaluate(async files => {
           const ctx = new AudioContext();
+          const out = {};
           try {
-            const response = await fetch('./sfx/must/velvet-hour.wav');
-            const music = await ctx.decodeAudioData(await response.arrayBuffer());
-            return music.numberOfChannels === 2 ? music.duration : 0;
+            for (const name of files) {
+              const res = await fetch('./sfx/must/encore/'+name);
+              const clip = await ctx.decodeAudioData(await res.arrayBuffer());
+              if (clip.numberOfChannels !== 2 || !clip.getChannelData(0).some(v=>Math.abs(v)>.05)) throw Error(name);
+              out[name] = clip.duration;
+            }
           } finally { await ctx.close(); }
-        });
-        assert.equal(duration, 40);
+          return out;
+        },names);
+        assert.equal(durations['bed.wav'],64);
+        assert(Math.abs(durations['bonus.wav']-26.6667)<.001);
+        console.log('20 stereo clips decoded');
         for (const [width, height] of [[360,800],[390,844],[412,915],[768,1024],[1920,1080],[667,375],[400,300]]) {
           const viewport = { width, height };
           await page.setViewportSize(viewport);
@@ -177,7 +194,12 @@ try {
       if (mode === 'ante' && !replay) await page.getByRole('button', { name: /Ante/ }).click();
       if (mode === 'feature' || mode === 'super') {
         await page.getByRole('button', { name: /^Buy/ }).click();
-        await page.getByRole('button', { name: /Activate/ }).nth(mode === 'super' ? 1 : 0).click();
+        const select = page.getByRole('button', { name: /Activate/ }).nth(mode === 'super' ? 1 : 0);
+        await select.click();
+        await page.getByRole('button',{name:'Back',exact:true}).click();
+        await select.click();
+        assert(!calls.includes('/wallet/play'));
+        await page.getByRole('button',{name:/^Confirm for /}).click();
       } else await spin.click();
     }
     const recovery = scenario === 'recover' || scenario === 'lost-play';
@@ -191,9 +213,24 @@ try {
     const until = Date.now() + 18000;
     while (Date.now() < until) {
       const modal = page.locator('button').filter({ hasText: /Click anywhere to continue|To the curtain|^Throw$|To the spins|^Collect$/i });
-      if (await modal.first().isVisible()) await modal.first().click({ force: true });
+      if (await modal.first().isVisible()) {
+        if (scenario === 'super' && await page.locator('[data-golden=intro]').isVisible()) {
+          await page.screenshot({path:path.join(review,'encore-intro.png')});
+        }
+        if (await page.locator('[data-golden=result]').isVisible() && ['max','feature','super'].includes(scenario)) {
+          await page.screenshot({path:path.join(review,'encore-'+scenario+'.png')});
+        }
+        await modal.first().click({ force: true });
+      }
       if (calls.length >= expectedCalls.length && await page.getByRole('button', { name: replay ? /^Play Again/ : /^spin /i }).isEnabled({ timeout: 200 }).catch(() => false)) break;
       await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    if (scenario === 'max') assert(samples.has('maximum.wav'));
+    if (scenario === 'super') assert(samples.has('curtain.wav'));
+    if (scenario === 'feature') {
+      for (const clip of ['bed','trigger','bonus','wheel','reveal','spin','land'])
+        assert(samples.has(clip+'.wav'), 'Missing runtime cue '+clip+' in '+[...samples]);
+      console.log('Runtime audio', [...samples].join(' '));
     }
     assert.deepEqual(errors, [], scenario);
     assert.deepEqual(calls, expectedCalls, scenario + ': ' + (await page.locator('body').innerText()).slice(-450));

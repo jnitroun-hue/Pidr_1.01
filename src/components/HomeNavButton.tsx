@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useLanguage } from './LanguageSwitcher';
 
 /** Игровой стол сам подтверждает выход, чтобы не бросать партию в один клик. */
-const HIDDEN_PATHS = new Set(['/', '/game']);
+const HIDDEN_PATHS = new Set(['/', '/game', '/laboratory']);
 
 export default function HomeNavButton() {
   const pathname = usePathname();

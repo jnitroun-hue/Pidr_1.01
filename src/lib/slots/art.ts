@@ -190,7 +190,7 @@ export type SlotChrome = {
 
 const CHROME: Record<string, SlotChrome> = {
   'golden-must': {
-    load: `${BASE}/ui/must-load.jpg`,
+    load: `${BASE}/encore-poster.webp`,
     bar: `${BASE}/ui/must-bar.png`,
     fill: `${BASE}/ui/must-fill.png`,
     exit: `${BASE}/ui/must-exit.png`,
@@ -222,11 +222,8 @@ const EXTRA: Record<string, string[]> = {
     `${BASE}/hero-must-curtain.png`,
     `${BASE}/ui/rope-gold.png`,
     `${BASE}/ui/stage-cloth.jpg`,
-    `${BASE}/win-big.jpg`,
-    `${BASE}/win-mega-hall.jpg`,
-    `${BASE}/win-epic-hall.jpg`,
-    `${BASE}/win-sensational.jpg`,
-    `${BASE}/win-max.jpg`,
+    `${BASE}/encore-stage.webp`,
+    `${BASE}/encore-tickets.webp`,
     `${BASE}/mult/card-ace.png`,
   ],
   'mad-dj': [
@@ -251,16 +248,10 @@ const EXTRA: Record<string, string[]> = {
 
 const AUDIO: Record<string, string[]> = {
   'golden-must': [
-    '/sfx/must/bed-zap.wav',
-    '/sfx/must/spin-silk.wav',
-    '/sfx/must/land-silk.wav',
-    '/sfx/must/hit-silk.wav',
-    '/sfx/must/win-silk.wav',
-    '/sfx/must/big-cheer.wav',
-    '/sfx/must/mega-cheer.wav',
-    '/sfx/must/epic-hit.wav',
-    '/sfx/must/curtain-gold.wav',
-    '/sfx/must/wheel-spin.wav',
+    '/sfx/must/encore/spin.wav',
+    '/sfx/must/encore/land.wav',
+    '/sfx/must/encore/hit.wav',
+    '/sfx/must/encore/win.wav',
   ],
   'mad-dj': [
     '/sfx/dj/bed-house.wav',

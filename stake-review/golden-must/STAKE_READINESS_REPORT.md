@@ -2,6 +2,17 @@
 
 Локальный пакет готов для первого теста в Engine Studio. Блокеров загрузки по локальным проверкам не обнаружено. Ни подключения к оператору, ни публикации, ни Review в этом прогоне не было.
 
+## Текущая версия · Encore
+
+Заменены иллюстрации загрузки, экраны выбора и подтверждения бонуса, переход в бонус и показ итоговой суммы. В правилах появились вкладки с закреплённой навигацией, таблица выплат на выбранном уровне, схемы линий и параметры четырёх режимов. Для комбинаций из одних вайлдов в демоверсии теперь показаны выплаты короны. Алгоритм расчёта, коэффициенты и файлы математики не менялись.
+
+- [Загрузка](./for-review/encore-loading.png) · [Выбор](./for-review/encore-buy-390.png) · [Подтверждение](./for-review/encore-confirm.png) · [Символы](./for-review/encore-rules-0.png) · [Правила бонуса](./for-review/encore-rules-1.png) · [Линии](./for-review/encore-rules-2.png) · [Режимы](./for-review/encore-rules-3.png)
+- [Вход в бонус](./for-review/encore-intro.png) · [Результат](./for-review/encore-feature.png) · [Максимум](./for-review/encore-max.png) · [Запросы для новых иллюстраций](./ENCORE_ART.md)
+- [Аудиопример](./for-review/encore-preview.wav) собран отдельным скриптом preview-audio.mjs из WAV. Это монтаж для прослушивания, в каталог загрузки он не входит. В front/sfx/must/encore ровно 20 новых стереофайлов, сгенерированных score.mjs. Старые общие эффекты остались в исходном проекте для других игр.
+- Сборки Next.js и Golden Must завершились успешно. При сборке Next.js были предупреждения о локальной конфигурации Redis, Supabase и внешних кошельков. Реальные транзакции не проводились.
+- В Edge прошли 12 тестовых сценариев RGS, семь размеров окна для Studio, декодирование всех клипов и проверка запросов аудио в базовой и бонусной игре. До подтверждения выбора запрос play не отправлялся. В русской демоверсии на шести размерах проверены отмена покупки и навигация в правилах. Проверены остановка и возобновление фоновой дорожки, тест переключения звуковых наборов.
+- Остаются проверка на устройствах в Telegram и в реальном Engine Studio, оценка звучания на динамике телефона и сверка актуальных требований в личном кабинете. Допуск к публикации не проверен.
+
 ## Загрузка
 
 | Files → Import files | Выбрать папку целиком |
@@ -9,7 +20,7 @@
 | Front end | `C:\Users\msi\Desktop\GitHub\Pidr_1.01\stake-review\golden-must\for-review\front` |
 | Math | `C:\Users\msi\Desktop\GitHub\Pidr_1.01\stake-review\golden-must\for-review\upload-math` |
 
-В [front](./for-review/front/) находятся index.html, game.js, game.css и локальные ресурсы, всего 86 файлов, 38 886 223 байт. В [upload-math](./for-review/upload-math/) находятся index.json, четыре lookUpTable_*.csv и четыре books_*.jsonl.zst. Не выбирайте родительскую папку. Медиа отдельно — [плитка](./for-review/tile-3x4.jpg), [обложка](./for-review/cover-16x9.jpg), [описание](./for-review/promo-blurb.en.md).
+В [front](./for-review/front/) находятся index.html, game.js, game.css и локальные ресурсы, всего 88 файлов, 41 831 779 байт. В [upload-math](./for-review/upload-math/) находятся index.json, четыре lookUpTable_*.csv и четыре books_*.jsonl.zst. Не выбирайте родительскую папку. Медиа отдельно — [плитка](./for-review/tile-3x4.jpg), [обложка](./for-review/cover-16x9.jpg), [описание](./for-review/promo-blurb.en.md).
 
 ## Математика и версия
 
@@ -26,7 +37,7 @@
 
 SHA-256 index.json — `D022E0CE946583977D032BE376AED85A0F408ABCB28751FC2A7C85FE5DBECDC3`
 
-SHA-256 game.js — `EBC3D3785CC5D8859842FC73A7B3882D29DCC99F86BE1BB4B6ED9D1A4B229319`
+SHA-256 game.js — `213B7FF377FE60155D71DAC4F5CB1AA254F0C29DB8528E2EAB26BF4F8C6675B8`
 
 ## Production и RGS
 

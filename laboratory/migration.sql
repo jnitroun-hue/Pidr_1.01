@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS app_config(name text primary key,value text);
+CREATE TABLE IF NOT EXISTS attempts(id text primary key,subject text,at text);
+CREATE TABLE IF NOT EXISTS audit(id text primary key,org text,actor text,action text,at text);
+CREATE TABLE IF NOT EXISTS users (email text primary key, pass text not null, telegram text unique);
+CREATE TABLE IF NOT EXISTS orgs (id text primary key, name text not null);
+CREATE TABLE IF NOT EXISTS members (org text references orgs(id), email text references users(email), roles text not null, primary key(org,email));
+CREATE TABLE IF NOT EXISTS sessions (id text primary key, email text, org text, expires text not null, foreign key(org,email) references members(org,email));
+CREATE TABLE IF NOT EXISTS tokens (id text primary key, kind text, email text, org text, roles text, expires text);
+CREATE TABLE IF NOT EXISTS records (org text references orgs(id), id text, k text not null, v integer not null check(v>0), body text not null, primary key(org,id,v));
+CREATE INDEX IF NOT EXISTS by_kind ON records(org,k);
+CREATE TABLE IF NOT EXISTS files (org text references orgs(id),id text primary key, mime text, bytes integer, content text);
+CREATE TABLE IF NOT EXISTS jobs (org text references orgs(id),id text primary key, status text, attempts integer default 0, touched text);
+CREATE TABLE IF NOT EXISTS calls (org text references orgs(id),id text,at text,primary key(org,id));

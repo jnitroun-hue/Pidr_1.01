@@ -16,8 +16,27 @@ const { outputFiles } = await build({
 const browser = await chromium.launch({ channel: 'msedge' });
 try {
   const page = await browser.newPage({ viewport: { width:1536, height:864 }, deviceScaleFactor:1.25 });
-  await page.route('**/*', route => {
+  const preview = name => page.screenshot({path:path.join(import.meta.dirname,'for-review','encore-'+name+'.png'),scale:'css'});
+  const errors = [];
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    const stop = AudioBufferSourceNode.prototype.stop;
+    window.beds = new Set();
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.loop && this.buffer.duration > 20) window.beds.add(this);
+      return start.apply(this,args);
+    };
+    AudioBufferSourceNode.prototype.stop = function (...args) {
+      window.beds.delete(this);
+      return stop.apply(this,args);
+    };
+  });
+  await page.setViewportSize({width:390,height:744});
+  await page.route('**/*', async route => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith('.wav')) await gate;
     if (url.origin !== 'https://local.test') return route.abort();
     if (url.pathname === '/') return route.fulfill({ contentType:'text/html', body:
       '<!doctype html><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;font:16px system-ui}</style><link rel="stylesheet" href="/desktop.css"><div id="game"></div><script src="/desktop.js"></script>' });
@@ -25,8 +44,12 @@ try {
     if (file) return route.fulfill({ body:Buffer.from(file.contents), contentType:url.pathname.endsWith('.js')?'application/javascript':'text/css' });
     return route.fulfill({path:path.join(root,'public',url.pathname)});
   });
-  page.on('pageerror', e => console.error(e.message));
+  page.on('pageerror', e => errors.push(e.message));
   await page.goto('https://local.test/?game=golden-must&mode=demo&lang=ru', {waitUntil:'domcontentloaded'});
+  await page.locator('[data-golden=load] img').evaluate(i=>i.decode());
+  await page.waitForTimeout(360);
+  await preview('loading');
+  release();
   await page.locator('footer').waitFor();
   for (const [width,height] of [[1536,864],[1920,1080],[1280,720],[1024,600],[390,844]]) {
     await page.setViewportSize({width,height});
@@ -60,6 +83,37 @@ try {
     assert.equal(await page.locator('[data-slot-balance]').innerText(), balance);
     console.log(width, 'bet, ante and speed OK');
   }
+  await page.waitForFunction(()=>window.beds.size===1);
+  await page.getByRole('button',{name:'Звук включён'}).click();
+  assert.equal(await page.evaluate(()=>window.beds.size),0);
+  await page.getByRole('button',{name:'Звук выключен'}).click();
+  await page.waitForFunction(()=>window.beds.size===1);
+  console.log('Music started, muted and resumed');
+  for(const [width,height] of [[390,744],[360,640],[768,1024],[1536,864],[667,375],[400,300]]) {
+    await page.setViewportSize({width,height});
+    await control(/Купить/).click();
+    const dialog = page.getByRole('dialog');
+    await page.waitForTimeout(260);
+    if(width===390 || width===1536) await preview('buy-'+width);
+    await dialog.getByRole('button',{name:'Выбрать'}).last().click();
+    await dialog.getByRole('button',{name:/Подтвердить за/}).waitFor();
+    if(width===390) {await page.waitForTimeout(260); await preview('confirm');}
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('[data-slot-balance]').innerText(), balance);
+    await control('Инфо').click();
+    for(let i=0;i<4;i++) {
+      await page.waitForTimeout(i===0?270:45);
+      if(width===390) await preview('rules-'+i);
+      assert(await dialog.evaluate(el => [...el.querySelectorAll('button')].every(b=>{
+        const r = b.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight+1 && el.scrollWidth <= el.clientWidth+1;
+      })), 'Rules navigation clipped at '+width);
+      await dialog.getByRole('button',{name:'Дальше'}).click();
+    }
+    await dialog.getByRole('button',{name:'Закрыть'}).click();
+    console.log(width,'buy, cancel, rules OK');
+  }
+  assert.deepEqual(errors,[]);
   const max = control('Максимальная ставка');
   await max.click();
   assert.equal(await max.getAttribute('aria-pressed'), 'true');

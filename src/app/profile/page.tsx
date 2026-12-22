@@ -2,7 +2,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Trophy, Medal, Users, User, Star, Award, Target, Wallet, Sparkles, Gift, Frame, LogOut, Shield, Dices } from 'lucide-react';
+import { ArrowLeft, Trophy, Medal, Users, User, Star, Award, Target, Wallet, Sparkles, Gift, Frame, LogOut, Shield, Dices, FlaskConical } from 'lucide-react';
+import { labOrigin } from '@/lib/laboratory';
 import GameWallet from '../../components/GameWallet';
 import DailyBonusWheelModal from '../../components/DailyBonusWheelModal';
 import PremiumPromoBanner from '../../components/PremiumPromoBanner';
@@ -1518,7 +1519,7 @@ export default function ProfilePage() {
           </div>
         </motion.div>
 
-        {/* КОШЕЛЕК, РЕЙТИНГ и СЛОТЫ */}
+        {/* КОШЕЛЕК, РЕЙТИНГ, СЛОТЫ И ЛАБОРАТОРИЯ */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: '1fr 1fr',
@@ -1600,6 +1601,28 @@ export default function ProfilePage() {
             <Dices size={32} style={{ color: '#fb7185' }} />
             <span style={{ color: '#f1f5f9', fontSize: '14px', fontWeight: '700' }}>СЛОТЫ</span>
           </motion.button>
+
+          {labOrigin && (
+            <motion.button
+              type="button"
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.45 }}
+              whileHover={{ scale: 1.03, boxShadow: '0 8px 30px rgba(45, 212, 191, 0.35)' }}
+              whileTap={{ scale: 0.97 }}
+              onClick={() => router.push('/laboratory')}
+              style={{
+                background: 'linear-gradient(145deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95))',
+                border: '2px solid rgba(45, 212, 191, 0.45)',
+                borderRadius: '16px', padding: '16px 4px', minWidth: 0,
+                cursor: 'pointer', display: 'flex', flexDirection: 'column',
+                alignItems: 'center', gap: '10px', boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
+              }}
+            >
+              <FlaskConical size={32} style={{ color: '#5eead4' }} />
+              <span style={{ color: '#f1f5f9', fontSize: 'clamp(11px, 3.5vw, 14px)', fontWeight: 700 }}>ЛАБОРАТОРИЯ</span>
+            </motion.button>
+          )}
 
           {/* Клипы выключены, пока стили студии не проходят production-сборку. */}
         </div>

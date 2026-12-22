@@ -29,6 +29,8 @@ import { cabinetCopy, useSlotLocale, type SlotLang } from '@/lib/slots/locale';
 import {
   isMustSoundOn,
   playMustBig,
+  setGoldenFeature,
+  playGoldenCue,
   playMustCurtain,
   stopMustEpic,
   playMustHit,
@@ -66,6 +68,7 @@ import PickBonus from '@/components/slots/PickBonus';
 import CurtainWheel from '@/components/slots/CurtainWheel';
 import WinTrace from '@/components/slots/WinTrace';
 import { slotArt, slotBackdrop, slotChrome, slotHero, slotLogo, slotPreloadUrls } from '@/lib/slots/art';
+import { GoldenBuy, GoldenIntro, GoldenResult } from './GoldenShow';
 import SlotBoot, { loadAsset } from '@/components/slots/SlotBoot';
 import styles from '@/app/slots/Slots.module.css';
 
@@ -515,6 +518,11 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
 
   useEffect(() => {
     if (game.id === 'mad-dj' && phase === 'intro') playMustCurtain();
+    if (game.id === 'golden-must') {
+      setGoldenFeature(phase !== null && phase !== 'done');
+      if (phase === 'intro') playGoldenCue('trigger');
+      if (phase === 'spins') playGoldenCue('reveal');
+    }
   }, [game.id, phase]);
 
   useEffect(() => {
@@ -695,7 +703,10 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
     if (next.bonus) await playBonus(next, next.bonus);
     setWinSoFar(next.totalWin);
     const ratio = live.current.bet > 0 ? next.totalWin / live.current.bet : 0;
-    if (ratio >= 15 && voiced) playMustBig(next.capped || ratio >= 100 ? 'epic' : ratio >= 50 ? 'mega' : 'nice');
+    if (game.id === 'golden-must' && (next.bonus || ratio >= 15)) {
+      setGoldenFeature(false);
+      playGoldenCue(next.capped ? 'maximum' : ratio >= 500 ? 'super' : ratio >= 100 ? 'epic' : ratio >= 50 ? 'mega' : next.bonus ? 'finale' : 'nice');
+    } else if (ratio >= 15 && voiced) playMustBig(next.capped || ratio >= 100 ? 'epic' : ratio >= 50 ? 'mega' : 'nice');
     if (!next.bonus && ratio >= 15) {
       setBigMultiple(ratio);
       await awaitUser(2600);
@@ -1054,6 +1065,7 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
       if (limits?.disableSpacebar) return;
       if (event.code !== 'Space' && event.key !== ' ') return;
       const tag = (event.target as HTMLElement | null)?.tagName;
+      if (game.id === 'golden-must' && tag === 'BUTTON' && (event.target as HTMLElement).matches(':focus-visible')) return;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       event.preventDefault();
       if (showInfo || betOpen || autoOpen || buyMenu || spinningRef.current) return;
@@ -1061,7 +1073,7 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showInfo, betOpen, autoOpen, buyMenu, limits]);
+  }, [showInfo, betOpen, autoOpen, buyMenu, limits, game.id]);
   autoLeftRef.current = autoLeft;
   const locked = spinning || autoLeft > 0;
   const board = shown?.board ?? emptyBoard;
@@ -1386,7 +1398,8 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
           </div>
         </div>
       )}
-      {feature && intro && bonusIntro && game.id !== 'mad-dj' && (
+      {feature && bonusIntro && game.id === 'golden-must' && <GoldenIntro stars={feature.scatterCount} onStart={release} />}
+      {feature && intro && bonusIntro && game.id !== 'mad-dj' && game.id !== 'golden-must' && (
         <div className={styles.overlay}>
           <div className={`${styles.sheet} ${styles.congrats}`}>
             {heroSrc ? <img className={`${styles.sheetHero} ${sideHeroClass(game.id, { pose: 'present', cells: [] })}`} src={heroSrc} alt="" /> : null}
@@ -1421,7 +1434,11 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
           </span>
         </button>
       )}
-      {feature && phase === 'done' && bigMultiple == null && game.id !== 'mad-dj' && (
+      {feature && phase === 'done' && game.id === 'golden-must' && round && (
+        <GoldenResult amount={money(feature.totalWin)} multiple={round.totalWin / bet} capped={Boolean(round.capped)}
+          spins={featureSpinLine(feature, lang === 'en')} onClose={release} />
+      )}
+      {feature && phase === 'done' && bigMultiple == null && game.id !== 'mad-dj' && game.id !== 'golden-must' && (
         <button type="button" className={styles.featureEnd} onClick={release}>
           <span className={styles.featurePlaque}>
             <p>{lang === 'en' ? 'CONGRATULATIONS!' : 'ПОЗДРАВЛЯЕМ!'}</p>
@@ -1433,7 +1450,12 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
           </span>
         </button>
       )}
-      {buyMenu && allowBuy && (
+      {buyMenu && allowBuy && game.id === 'golden-must' && (
+        <GoldenBuy bet={bet} money={money} balance={stakeOn ? stakeBalance : balance}
+          regular={allowsMode('feature')} top={allowsMode('super')} onClose={() => setBuyMenu(false)}
+          onActivate={tier => { setBuyMenu(false); void buy(tier); }} />
+      )}
+      {buyMenu && allowBuy && game.id !== 'golden-must' && (
         <div className={styles.overlay}>
           <div className={`${styles.sheet} ${styles.buyModal} ${game.id === 'mad-dj' ? styles.buyDj : ''}`}>
             <p className={styles.buyKicker}>{lang === 'en' ? 'Features' : 'Бонусы'}</p>
@@ -1502,7 +1524,10 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
         <CurtainWheel index={feature.curtainWheel.index} auto={autoLeft > 0} onDone={release} />
       ) : null}
       {showInfo && <SlotInfo game={game} bet={bet} gram={mode === 'gram'} engineCurrency={stakeOn ? stakeCurrency : undefined} onClose={() => setShowInfo(false)} />}
-      {bigMultiple != null && round && (
+      {bigMultiple != null && round && game.id === 'golden-must' && (
+        <GoldenResult amount={money(round.totalWin)} multiple={bigMultiple} capped={Boolean(round.capped)} onClose={release} />
+      )}
+      {bigMultiple != null && round && game.id !== 'golden-must' && (
         <BigWin
           gameId={game.id}
           multiple={bigMultiple}

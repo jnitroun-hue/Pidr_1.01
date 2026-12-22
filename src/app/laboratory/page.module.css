@@ -1,0 +1,73 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1450;
+  height: var(--app-viewport-height, 100dvh);
+  display: flex;
+  flex-direction: column;
+  background: #0c1526;
+  color: #e2e8f0;
+  padding: var(--app-chrome-top, 12px) 0 env(safe-area-inset-bottom, 0px);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 6px;
+  gap: 5px;
+}
+.bar strong,
+.bar a,
+.screen button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  min-height: 44px;
+}
+.bar strong {
+  color: #5eead4;
+}
+.bar a,
+.screen button {
+  min-width: 44px;
+  padding: 0 8px;
+  border-radius: 12px;
+  cursor: pointer;
+  color: #f1f5f9;
+}
+.screen button:hover,
+.bar a:hover {
+  background: #1e293b;
+}
+.content {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}
+.content iframe,
+.message {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  border: 0;
+}
+.message {
+  background: #0c1526;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+.message svg {
+  color: #5eead4;
+}
+.message button {
+  background: #115e59;
+  padding-inline: 24px;
+}

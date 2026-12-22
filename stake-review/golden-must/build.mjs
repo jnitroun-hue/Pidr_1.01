@@ -41,7 +41,7 @@ for (const name of new Set(files)) {
   await mkdir(path.dirname(dest), { recursive: true });
   await copyFile(path.join(assets, name), dest);
 }
-for (const dir of ['img/slots/mult', 'img/slots/ui', 'sfx/must']) {
+for (const dir of ['img/slots/mult', 'img/slots/ui', 'sfx/must/encore']) {
   await cp(path.join(assets, dir), path.join(front, dir), {
     recursive: true,
     filter: file => !path.basename(file).startsWith('dj-'),

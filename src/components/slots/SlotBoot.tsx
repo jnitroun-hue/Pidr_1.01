@@ -1,6 +1,7 @@
 'use client';
 
 import { slotChrome } from '@/lib/slots/art';
+import { GoldenLoading } from './GoldenShow';
 import styles from './SlotBoot.module.css';
 
 export function loadAsset(url: string): Promise<void> {
@@ -22,6 +23,7 @@ export default function SlotBoot({ gameId, progress, note }: Props) {
   const chrome = slotChrome(gameId);
   if (!chrome) return null;
   const width = Math.max(0, Math.min(100, progress));
+  if (gameId === 'golden-must') return <GoldenLoading poster={chrome.load} progress={width} note={note} />;
   return (
     <main className={styles.boot}>
       <img className={styles.art} src={chrome.load} alt="" />

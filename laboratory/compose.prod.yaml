@@ -1,0 +1,88 @@
+name: galvano
+x-app: &app
+  image: galvano-app:${RELEASE:-local}
+  build:
+    context: .
+    args:
+      PIDR_ORIGIN: ${PIDR_ORIGIN:-}
+  restart: unless-stopped
+  init: true
+  volumes:
+    - files:/app/.data
+  depends_on:
+    db:
+      condition: service_healthy
+  security_opt:
+    - no-new-privileges:true
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: galvano
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      POSTGRES_DB: galvano
+    volumes:
+      - pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U galvano -d galvano"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  web:
+    <<: *app
+    environment:
+      NODE_ENV: production
+      DEMO: "0"
+      APP_URL: https://${DOMAIN:?Set DOMAIN}
+      DATABASE_URL: postgres://galvano:${DB_PASSWORD}@db:5432/galvano
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      PGVECTOR: ${PGVECTOR:-0}
+      PLAN: ${PLAN:-Бесплатный}
+      AI_LIMIT: ${AI_LIMIT:-}
+      STORAGE_MB: ${STORAGE_MB:-}
+      SEATS: ${SEATS:-}
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api?health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+  worker:
+    <<: *app
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://galvano:${DB_PASSWORD}@db:5432/galvano
+    command: ["npm","run","worker"]
+    healthcheck:
+      test: ["CMD","node","-e","process.exit(Date.now()-require('node:fs').statSync('/tmp/worker-ready').mtimeMs<30000?0:1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certs:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+volumes:
+  pg:
+  files:
+  certs:
+  caddy_config:
