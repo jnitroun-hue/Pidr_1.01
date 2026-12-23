@@ -4,20 +4,20 @@ const ART: Record<string, Record<string, string>> = {
   'golden-must': {
     bg: `${BASE}/bg-golden.jpg`,
     poster: `${BASE}/poster-golden.jpg`,
-    hero: `${BASE}/hero-golden.png`,
-    ten: `${BASE}/sym-ten.jpg`,
-    jack: `${BASE}/sym-jack.jpg`,
-    queen: `${BASE}/sym-queen.jpg`,
-    king: `${BASE}/sym-king.jpg`,
-    ace: `${BASE}/sym-ace.jpg`,
-    cherry: `${BASE}/sym-cherry.jpg`,
-    lemon: `${BASE}/sym-lemon.jpg`,
-    grape: `${BASE}/sym-grape.jpg`,
-    bell: `${BASE}/sym-bell.jpg`,
-    gem: `${BASE}/sym-gem.jpg`,
-    crown: `${BASE}/sym-crown.jpg`,
-    wild: `${BASE}/sym-wild-gold.jpg`,
-    scatter: `${BASE}/scatter-golden.jpg`,
+    hero: `${BASE}/royale/host.webp`,
+    ten: `${BASE}/royale/ten.webp`,
+    jack: `${BASE}/royale/jack.webp`,
+    queen: `${BASE}/royale/queen.webp`,
+    king: `${BASE}/royale/king.webp`,
+    ace: `${BASE}/royale/ace.webp`,
+    cherry: `${BASE}/royale/cherry.webp`,
+    lemon: `${BASE}/royale/lemon.webp`,
+    grape: `${BASE}/royale/grape.webp`,
+    bell: `${BASE}/royale/bell.webp`,
+    gem: `${BASE}/royale/gem.webp`,
+    crown: `${BASE}/royale/crown.webp`,
+    wild: `${BASE}/royale/wild.webp`,
+    scatter: `${BASE}/royale/scatter.webp`,
   },
   'hex-vault': {
     bg: `${BASE}/bg-hex.jpg`,
@@ -215,16 +215,9 @@ export function slotChrome(gameId: string): SlotChrome | null {
 
 const EXTRA: Record<string, string[]> = {
   'golden-must': [
-    `${BASE}/hero-must-throw.png`,
-    `${BASE}/hero-must-catch.png`,
-    `${BASE}/hero-must-fall.png`,
-    `${BASE}/hero-must-climb.png`,
-    `${BASE}/hero-must-curtain.png`,
-    `${BASE}/ui/rope-gold.png`,
-    `${BASE}/ui/stage-cloth.jpg`,
+    `${BASE}/royale/velvet.webp`,
     `${BASE}/encore-stage.webp`,
     `${BASE}/encore-tickets.webp`,
-    `${BASE}/mult/card-ace.png`,
   ],
   'mad-dj': [
     `${BASE}/hero-dj-fader-a.png`,
@@ -247,12 +240,6 @@ const EXTRA: Record<string, string[]> = {
 };
 
 const AUDIO: Record<string, string[]> = {
-  'golden-must': [
-    '/sfx/must/encore/spin.wav',
-    '/sfx/must/encore/land.wav',
-    '/sfx/must/encore/hit.wav',
-    '/sfx/must/encore/win.wav',
-  ],
   'mad-dj': [
     '/sfx/dj/bed-house.wav',
     '/sfx/must/spin-silk.wav',
@@ -265,6 +252,10 @@ const AUDIO: Record<string, string[]> = {
 
 /** Всё, что игрок увидит или услышит в первые секунды. Загрузка ждёт этот список. */
 export function slotPreloadUrls(gameId: string): string[] {
+  if (gameId === 'golden-must') {
+    const { poster, ...board } = ART[gameId];
+    return [...Object.values(board), LOGO[gameId], CHROME[gameId].exit, CHROME[gameId].load, ...EXTRA[gameId]];
+  }
   const art = Object.values(ART[gameId] ?? {});
   const chrome = CHROME[gameId];
   const faces = chrome ? Object.values(chrome) : [];

@@ -1,118 +1,100 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { slotHero } from '@/lib/slots/art';
+import { slotArt } from '@/lib/slots/art';
 import { CURTAIN_WHEEL } from '@/lib/slots/games';
 import { useSlotLocale } from '@/lib/slots/locale';
 import { playMustWheel, unlockMustSound } from '@/lib/slots/mustSound';
-import styles from './CurtainWheel.module.css';
+import s from './CurtainWheel.module.css';
 
-type Props = {
-  index: number;
-  auto: boolean;
-  onDone: () => void;
-};
-
-type Phase = 'idle' | 'drop' | 'caught';
+type Props = { index: number; auto: boolean; onDone: () => void };
+type Phase = 'ready' | 'turning' | 'landed';
+const angle = 360 / CURTAIN_WHEEL.length;
+const arc = Math.PI / CURTAIN_WHEEL.length;
+const x = 181 * Math.sin(arc), y = -181 * Math.cos(arc);
+const wedge = `M0 0 L${-x} ${y} A181 181 0 0 1 ${x} ${y} Z`;
+const duration = 2550;
 
 export default function CurtainWheel({ index, auto, onDone }: Props) {
-  const [phase, setPhase] = useState<Phase>('idle');
-  const started = useRef(false);
-  const { lang } = useSlotLocale();
+  const {lang} = useSlotLocale();
   const en = lang === 'en';
-  const safe = ((index % CURTAIN_WHEEL.length) + CURTAIN_WHEEL.length) % CURTAIN_WHEEL.length;
-  const won = CURTAIN_WHEEL[safe];
-  const live = phase !== 'idle';
+  const ref = useRef<HTMLDialogElement>(null);
+  const started = useRef(false);
+  const [phase,setPhase] = useState<Phase>('ready');
+  const landed = phase === 'landed';
+  const won = CURTAIN_WHEEL[index];
+  // The outcome is part of the round. The dial only reveals that exact segment.
+  const rotation = 3 * 360 - index * angle;
+  const name = en ? 'Golden Rain' : 'Золотой дождь';
+
+  useEffect(() => {
+    const node = ref.current!;
+    node.showModal();
+    return () => node.close();
+  },[]);
 
   function launch() {
     if (started.current) return;
     started.current = true;
-    void unlockMustSound().then(() => playMustWheel());
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
-      setPhase('caught');
-      return;
-    }
-    setPhase('drop');
+    setPhase(reduce ? 'landed' : 'turning');
+    void unlockMustSound().then(() => playMustWheel());
   }
 
   useEffect(() => {
-    if (!auto) return;
-    const timer = window.setTimeout(launch, 700);
-    return () => window.clearTimeout(timer);
-  }, [auto]);
-
-  useEffect(() => {
-    if (phase !== 'drop') return;
-    const timer = window.setTimeout(() => setPhase('caught'), 1500);
-    return () => window.clearTimeout(timer);
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase === 'caught' && auto) {
-      const timer = window.setTimeout(onDone, 1600);
-      return () => window.clearTimeout(timer);
+    if (phase === 'turning') {
+      const fallback = window.setTimeout(() => setPhase('landed'),duration + 120);
+      return () => window.clearTimeout(fallback);
     }
-  }, [phase, auto, onDone]);
+    if (!auto) return;
+    const timer = window.setTimeout(landed ? onDone : launch, landed ? 1400 : 500);
+    return () => window.clearTimeout(timer);
+  },[auto,phase,landed,onDone]);
 
-  return (
-    <div className={`${styles.back} ${phase === 'drop' ? styles.backDrop : ''} ${phase === 'caught' ? styles.backCaught : ''}`}>
-      <div className={styles.wash} />
-      <div className={styles.scene}>
-        <p>{en ? 'One rope' : 'Одна верёвка'}</p>
-        <span className={styles.kicker}>
-          {en ? 'The ace cuts the fringe. One rope stays on the hat.' : 'Туз срезает бахрому. На шляпе остаётся одна.'}
-        </span>
-        <div className={styles.stage}>
-          <img className={styles.cloth} src="/img/slots/ui/stage-cloth.jpg" alt="" draggable={false} />
-          <i className={styles.flash} />
-          {CURTAIN_WHEEL.map((contract, contractIndex) => {
-            const kept = live && contractIndex === safe;
-            const lost = live && contractIndex !== safe;
-            return (
-              <div
-                key={contract.label}
-                className={`${styles.rope} ${kept ? styles.kept : ''} ${lost ? styles.lost : ''} ${contractIndex === CURTAIN_WHEEL.length - 1 ? styles.rare : ''}`}
-                style={{
-                  ['--slot' as string]: contractIndex % 5,
-                  ['--row' as string]: contractIndex < 5 ? 0 : 1,
-                  ['--i' as string]: contractIndex,
-                }}
-              >
-                <div className={styles.swing}>
-                  <i className={styles.cord} />
-                  <div className={styles.medal}>
-                    <img
-                      src={`/img/slots/ui/medals/${contract.spins}-${contract.min}.jpg`}
-                      alt={en ? `${contract.spins} spins, x${contract.min}` : `${contract.spins} спинов, x${contract.min}`}
-                      draggable={false}
-                    />
-                  </div>
-                </div>
-              </div>
-            );
+  return <dialog ref={ref} aria-label={name} className={s.show} data-golden="wheel" data-state={phase}
+    onKeyDown={e=>e.stopPropagation()} onCancel={e=>e.preventDefault()}>
+    <div className={s.stage}>
+      <div className={s.head}>
+        <small>Golden Must</small>
+        <h2>{name}</h2>
+      </div>
+      <div className={s.dial}>
+        <svg viewBox="-200 -200 400 400" className={s.disc} aria-hidden="true"
+          onTransitionEnd={e=>{ if(e.target===e.currentTarget && phase==='turning') setPhase('landed'); }}
+          style={{transform: 'rotate(' + (phase==='ready' ? -angle/2 : rotation) + 'deg)', transitionDuration: duration+'ms'}}>
+          <defs>
+            {['#d41f47','#452163','#ffb538'].map((color,i)=>
+              <radialGradient id={'gm-wedge-'+i} key={color} gradientUnits="userSpaceOnUse" cx="0" cy="-134" r="115">
+                <stop stopColor={color}/><stop offset="1" stopColor={['#53051b','#160a2c','#bb4208'][i]}/>
+              </radialGradient>)}
+          </defs>
+          {CURTAIN_WHEEL.map((item,i) => {
+            const lit = landed && index === i;
+            return <g key={item.label} transform={'rotate('+i*angle+')'} data-option={i} data-selected={lit || undefined}>
+              <path d={wedge} fill={'url(#gm-wedge-'+(lit?2:i%2)+')'} stroke="#ffd681" strokeWidth="1.6"/>
+              <path d="M-19 -116h38" stroke="#ffe0a2" strokeWidth="1.3" opacity=".8"/>
+              <text y="-127" fontSize="42" fill="#fff5ce">{item.spins}</text>
+              <text y="-88" fontSize="22" fill="#ffdf81">×{item.min}</text>
+            </g>;
           })}
-          <div className={`${styles.heroWrap} ${phase === 'drop' ? styles.heroThrow : ''} ${phase === 'caught' ? styles.heroCatch : ''}`}>
-            <img
-              key={phase}
-              className={styles.hero}
-              src={phase === 'drop' ? '/img/slots/hero-must-throw.png?v=2' : phase === 'caught' ? '/img/slots/hero-must-catch.png?v=2' : slotHero('golden-must')}
-              alt=""
-              draggable={false}
-            />
-            <img className={styles.ace} src="/img/slots/mult/card-ace.png" alt="" draggable={false} />
-          </div>
-          <i className={styles.dust} />
-          {phase === 'caught' ? (
-            <strong className={styles.result} aria-live="polite">
-              {won.spins} {en ? 'spins' : 'спинов'} · {en ? 'curtains from' : 'шторы от'} x{won.min}
-            </strong>
-          ) : null}
+          <circle r="178" fill="none" stroke="#ffe8b1" strokeWidth="1"/>
+        </svg>
+        <svg className={s.rim} viewBox="-200 -200 400 400" aria-hidden="true">
+          {Array.from({length:40},(_,i)=><circle key={i} transform={'rotate('+i*9+')'} cy="-190" r="3.3" />)}
+        </svg>
+        <div className={s.hub}><img src={slotArt('golden-must','wild')} alt=""/></div>
+        <div className={s.arrow}/>
+      </div>
+      <div className={s.footer}>
+        <div className={s.award} aria-live="polite">
+          <div><b>{landed ? won.spins : '6–15'}</b>{en ? 'Free spins' : 'Фриспины'}</div>
+          <div><b>{landed ? '×'+won.min : '×2–×50'}</b>{en ? 'Curtain minimum' : 'Минимум шторы'}</div>
         </div>
-        <button type="button" disabled={phase === 'drop'} onClick={phase === 'caught' ? onDone : launch}>
-          {phase === 'caught' ? (en ? 'To the spins' : 'К спинам') : phase === 'drop' ? (en ? 'Falling' : 'Летит') : (en ? 'Throw' : 'Бросить')}
+        <button type="button" disabled={phase==='turning'} onClick={landed ? onDone : launch}>
+          {landed ? (en ? 'To the spins' : 'К вращениям') : phase==='turning'
+            ? (en ? 'Spinning…' : 'Вращение…') : (en ? 'Reveal' : 'Крутить колесо')}
         </button>
       </div>
     </div>
-  );
+  </dialog>;
 }
