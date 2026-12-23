@@ -35,18 +35,14 @@ await build({
 });
 
 const files = slotPreloadUrls('golden-must').map(url => url.split('?')[0]);
-files.push('/img/slots/curtain-gold.jpg', '/img/slots/win-plaque.jpg');
+files.push('/img/slots/ui/buy-frame.jpg');
 for (const name of new Set(files)) {
   const dest = path.join(front, name);
   await mkdir(path.dirname(dest), { recursive: true });
   await copyFile(path.join(assets, name), dest);
 }
-for (const dir of ['img/slots/mult', 'img/slots/ui', 'sfx/must/encore']) {
-  await cp(path.join(assets, dir), path.join(front, dir), {
-    recursive: true,
-    filter: file => !path.basename(file).startsWith('dj-'),
-  });
-}
+const audio = 'sfx/must/encore';
+await cp(path.join(assets, audio), path.join(front, audio), {recursive: true});
 await copyFile(path.join(here, 'index.html'), path.join(front, 'index.html'));
 await import('./prepare-media.mjs');
 console.log('Golden Must front and cover ready in', review);

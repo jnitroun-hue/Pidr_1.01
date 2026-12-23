@@ -45,7 +45,7 @@ export default function GoldenRules({game, base, pay, onClose, disclaimer}: Prop
       </>}
       {page === 1 && <>
         <h3>{en ? 'Golden Rain' : 'Золотой дождь'}</h3>
-        <p>{en ? 'Stars anywhere start free spins. The curtain draw sets the number of spins and the minimum curtain multiplier.' : 'Звёзды на поле запускают бесплатные вращения. Розыгрыш перед бонусом определяет их количество и минимальный множитель шторы.'}</p>
+        <p>{en ? 'Stars anywhere start the bonus. The wheel shows your free spins and minimum curtain multiplier. The segments have different probabilities.' : 'Звёзды в любых позициях открывают бонус. Колесо показывает число фриспинов и минимальный множитель шторы. Вероятности секторов различаются.'}</p>
         <ul>{(en ? ['3 stars — standard feature','4 stars — one starting curtain','5 stars — Hot Mod with two starting curtains']
           : ['3 звезды — обычный бонус','4 звезды — одна штора на старте','5 звёзд — Hot Mod с двумя шторами на старте']).map(v=><li key={v}>{v}</li>)}</ul>
         <h3>{en ? 'Free spins / curtain minimum' : 'Фриспины / минимум шторы'}</h3>

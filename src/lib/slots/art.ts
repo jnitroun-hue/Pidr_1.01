@@ -253,8 +253,8 @@ const AUDIO: Record<string, string[]> = {
 /** Всё, что игрок увидит или услышит в первые секунды. Загрузка ждёт этот список. */
 export function slotPreloadUrls(gameId: string): string[] {
   if (gameId === 'golden-must') {
-    const { poster, ...board } = ART[gameId];
-    return [...Object.values(board), LOGO[gameId], CHROME[gameId].exit, CHROME[gameId].load, ...EXTRA[gameId]];
+    const board = Object.entries(ART[gameId]).filter(([key]) => key !== 'poster').map(([,url]) => url);
+    return [...board, LOGO[gameId], CHROME[gameId].exit, CHROME[gameId].load, ...EXTRA[gameId]];
   }
   const art = Object.values(ART[gameId] ?? {});
   const chrome = CHROME[gameId];

@@ -212,9 +212,9 @@ try {
     ];
     const until = Date.now() + 18000;
     while (Date.now() < until) {
-      const modal = page.locator('button').filter({ hasText: /Click anywhere to continue|To the curtain|^Throw$|To the spins|^Collect$/i });
+      const modal = page.locator('button').filter({ hasText: /Click anywhere to continue|To the curtain|^Reveal$|To the spins|^Collect$/i });
       if (await modal.first().isVisible()) {
-        if (scenario === 'super' && await page.locator('[data-golden=intro]').isVisible()) {
+        if (scenario === 'super' && await page.locator('[data-golden=wheel][data-state=ready]').isVisible()) {
           await page.screenshot({path:path.join(review,'encore-intro.png')});
         }
         if (await page.locator('[data-golden=result]').isVisible() && ['max','feature','super'].includes(scenario)) {

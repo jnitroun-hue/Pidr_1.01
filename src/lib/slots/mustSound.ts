@@ -414,9 +414,13 @@ export function stopMustEpic(): void {
   }
 }
 
-export function playMustWheel(): void {
+export function playMustWheel(durationMs = 2550): void {
+  const requestedKit = kit;
   void load('wheel').then((buffer) => {
-    if (buffer && ctx && enabled) start(buffer, ctx.currentTime, 0.55);
+    if (!buffer || !ctx || !enabled || kit !== requestedKit) return;
+    const rate = kit === 'must' ? Math.min(1.7, buffer.duration * 1000 / durationMs) : 1;
+    const source = start(buffer, ctx.currentTime, 0.55, false, rate);
+    source?.stop(ctx.currentTime + durationMs / 1000);
   });
 }
 

@@ -1,0 +1,35 @@
+# Golden Must · Колесо и бархатная штора
+
+Исходные рисунки созданы встроенным инструментом ImageGen. Рабочие файлы в [public/img/slots/royale](../../public/img/slots/royale/) нарезаны из листов по шесть символов и перекодированы в WebP. Отдельно созданы Scatter и штора. Ведущий в host.webp сохранён из прежней версии с уменьшением размера. Цифры на колесе, подпись WILD и множитель шторы отрисовывает интерфейс.
+
+## Карты и Wild
+
+ten.webp, jack.webp, queen.webp, king.webp, ace.webp, wild.webp
+
+```text
+A precise game asset sprite sheet in landscape orientation 3:2. SIX icons arranged in a perfectly REGULAR invisible grid of 3 columns by 2 rows of SQUARE cells, NO grid lines, no borders. One large icon centered within each equal square, margin of at least 8% of its cell left and right, top and bottom, no overlap. Pure TRANSPARENT background. Standalone chunky high-end 3D rendered casino reel symbols for an original Belle Époque Parisian cabaret game "Golden Must". Luxurious vivid jewel-toned enamel, bright raised mirror gold bevels outlining everything, crisp high-key studio specular highlights, rich colours, easy to read on near black at 52px size. Precisely these six shapes in reading order. TOP LEFT a single oversized vivid turquoise enamel "10" with gold trim, TOP MIDDLE a single oversized sapphire-blue "J" with gold trim, TOP RIGHT one oversized amethyst-violet "Q" with gold trim. BOTTOM LEFT one oversized emerald green "K" with gold trim, BOTTOM CENTER one large crimson ruby "A" with gold trim. Letters are thick bold lively vintage ornate serif show lettering with tiny engraved gold accents, same proportions, HUGE, front facing. BOTTOM RIGHT a jaunty burgundy top hat with a prominent shiny gold band, enormous shiny curled gold handlebar moustache floating below the brim, no head, no face, no letters. No plaques, no cards, no extra words or numbers, no text except 10 J Q K A. No drop shadows outside silhouette.
+```
+
+## Фрукты, колокол, изумруд и корона
+
+cherry.webp, lemon.webp, grape.webp, bell.webp, gem.webp, crown.webp
+
+```text
+Game asset sprite sheet in landscape 3:2 format with TRANSPARENT background. Exactly SIX spectacular ultra-polished 3D game objects in a mathematically regular 3 column by 2 row grid of square cells with NO dividing lines. One object centered within each cell, each fills 82% of its own square, identical sizing, even spacing, generous clear margins between icons. Bright high contrast chunky iconic shapes with rich saturated colours carefully lit to read at 52 pixels on dark velvet. Each is a precious treasure handcrafted for a Belle Époque Parisian cabaret royale. Shiny highlights, luxurious polished yellow gold bevel details and exquisite enamel, realistic jewel materials, bold clean contours. TOP ROW from left to right: (1) a pair of gorgeous bright red glossy cherries hanging on curving golden stems with one jade leaf (2) one juicy golden yellow lemon with a pair of green leaves and elegant fine gold ornamental band, (3) one lush bunch of amethyst-purple grapes with an emerald leaf and gold curling tendril. BOTTOM ROW from left to right (4) ornate tilted shiny gold ringing bell with a bright red satin bow and visible gold clapper, (5) huge faceted vivid green emerald cut gemstone inside thin intricate gold pendant frame, (6) spectacular golden king's crown with crimson velvet lining, rubies and pearl tips. NO letters, no text, no numbers, no tiles behind objects, no background, no external glow. All objects complete and fully contained in their own perfectly square section.
+```
+
+## Scatter
+
+scatter.webp
+
+```text
+SINGLE isolated 3D game scatter icon, perfectly square transparent background. A dazzling thick chunky five pointed polished bright yellow gold star medal, one large highly reflective deep ruby red faceted jewel shaped like a spade in its center, tiny studded warm white cabaret lightbulbs running along the raised golden contours of the star, dark amber enamel inner faces. A very short curved ruby red theatre ribbon banner with bright gold trim across the lower third bearing ONLY the exact large bold uppercase lettering "SCATTER" in raised ivory gold letters, very legible and chunky. Paris cabaret luxury, vintage polished casino reel symbol, perfectly symmetrical and front facing, high contrast, bright studio speculars, polished big budget game art. Star and banner fill 90 percent of the square with transparent margins all around, no other elements, no background. Perfect crisp silhouette for mobile.
+```
+
+## Бархатная штора
+
+velvet.webp
+
+```text
+Game art asset, single portrait canvas 1:3. A seamless front view of a tall CLOSED ruby crimson opera curtain with rich deep red velvet vertical pleats, broad strong glossy scarlet highlights and burgundy shadows. Luxury Belle Epoque grand theatre. At top a curved satin scalloped red valance edged with thick intricate braided gold piping and short glittering gold bullion tassel fringe. Red fabric full bleed all the way to bottom. No openings, no side ropes, no images, NO lettering of any kind, NO logos or people, no stage, no stars. Rich dimensional and tactile hand-painted 3D CGI texture. Center and bottom area ONLY deep red vertical pleats with no decoration. Perfectly frontal symmetric, vertical tall narrow portrait.
+```

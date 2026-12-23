@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { slotArt } from '@/lib/slots/art';
 import { playMustCurtain, playMustLand } from '@/lib/slots/mustSound';
 import { isReelHeld, type ReelSpeed } from '@/lib/slots/speed';
@@ -26,8 +26,7 @@ type Props = {
   playIndex?: number; highlight: boolean[]; curtain?: number | null;
 };
 
-function SymbolFace({id,lit}: {id: string; lit: boolean}) {
-  const {lang} = useSlotLocale();
+const SymbolFace = memo(function SymbolFace({id,lit,lang}: {id: string; lit: boolean; lang: 'en' | 'ru'}) {
   const [attempt,setAttempt] = useState(0);
   const symbol = symbols.get(id);
   const label = symbol ? symbolLabel(game,symbol,lang) : id;
@@ -36,7 +35,7 @@ function SymbolFace({id,lit}: {id: string; lit: boolean}) {
       alt={label} decoding="sync" onError={()=>setAttempt(attempt+1)}/> : <span>{label}</span>}
     {id === 'wild' && <b>WILD</b>}
   </div>;
-}
+});
 
 function Velvet({mult, speed}: {mult: number; speed: ReelSpeed}) {
   useEffect(() => { playMustCurtain(); }, []);
@@ -52,6 +51,7 @@ function Velvet({mult, speed}: {mult: number; speed: ReelSpeed}) {
 
 export default function GoldenReel({reelIndex, landed, locked, rolling, speed, bonus, extraMs=0,
   priorExtra=0, playIndex=reelIndex, highlight, curtain}: Props) {
+  const {lang} = useSlotLocale();
   const previous = useRef(landed);
   const moving = rolling && !isReelHeld(locked);
   const duration = goldenLanding(speed,playIndex,bonus,priorExtra+extraMs);
@@ -67,8 +67,8 @@ export default function GoldenReel({reelIndex, landed, locked, rolling, speed, b
   // Both ends are complete columns. No blank spacer or invisible symbols during a spin.
   const strip = moving ? [...landed, ...previous.current, ...previous.current] : landed;
   return <div className={s.window} data-golden-reel={reelIndex} data-moving={moving || undefined}>
-    <div className={moving ? s.rolling : s.still} style={{animationDuration:duration+'ms'}}>
-      {strip.map((id,i)=><SymbolFace key={i+'-'+id} id={id} lit={!rolling && highlight[i]}/>)}
+    <div className={moving ? s.rolling : undefined} style={{animationDuration:duration+'ms'}}>
+      {strip.map((id,i)=><SymbolFace key={i+'-'+id} id={id} lang={lang} lit={!rolling && highlight[i]}/>)}
     </div>
     {curtain != null && !moving && <Velvet key={curtain} mult={curtain} speed={speed}/>}
   </div>;

@@ -7,7 +7,7 @@ import { useSlotLocale } from '@/lib/slots/locale';
 import { playMustWheel, unlockMustSound } from '@/lib/slots/mustSound';
 import s from './CurtainWheel.module.css';
 
-type Props = { index: number; auto: boolean; onDone: () => void };
+type Props = { index: number; stars?: number; auto: boolean; onDone: () => void };
 type Phase = 'ready' | 'turning' | 'landed';
 const angle = 360 / CURTAIN_WHEEL.length;
 const arc = Math.PI / CURTAIN_WHEEL.length;
@@ -15,7 +15,7 @@ const x = 181 * Math.sin(arc), y = -181 * Math.cos(arc);
 const wedge = `M0 0 L${-x} ${y} A181 181 0 0 1 ${x} ${y} Z`;
 const duration = 2550;
 
-export default function CurtainWheel({ index, auto, onDone }: Props) {
+export default function CurtainWheel({ index, stars = 3, auto, onDone }: Props) {
   const {lang} = useSlotLocale();
   const en = lang === 'en';
   const ref = useRef<HTMLDialogElement>(null);
@@ -38,7 +38,7 @@ export default function CurtainWheel({ index, auto, onDone }: Props) {
     started.current = true;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setPhase(reduce ? 'landed' : 'turning');
-    void unlockMustSound().then(() => playMustWheel());
+    void unlockMustSound().then(() => playMustWheel(reduce ? 400 : duration));
   }
 
   useEffect(() => {
@@ -55,7 +55,7 @@ export default function CurtainWheel({ index, auto, onDone }: Props) {
     onKeyDown={e=>e.stopPropagation()} onCancel={e=>e.preventDefault()}>
     <div className={s.stage}>
       <div className={s.head}>
-        <small>Golden Must</small>
+        <small>{stars >= 5 ? 'Hot Mod' : stars === 4 ? (en ? 'Super' : 'Супербонус') : 'Golden Must'}</small>
         <h2>{name}</h2>
       </div>
       <div className={s.dial}>

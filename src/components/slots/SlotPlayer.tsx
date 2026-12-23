@@ -66,6 +66,7 @@ import SlotInfo from '@/components/slots/SlotInfo';
 import WheelBonus from '@/components/slots/WheelBonus';
 import PickBonus from '@/components/slots/PickBonus';
 import CurtainWheel from '@/components/slots/CurtainWheel';
+import GoldenReel, { goldenLanding } from './GoldenReel';
 import WinTrace from '@/components/slots/WinTrace';
 import { slotArt, slotBackdrop, slotChrome, slotHero, slotLogo, slotPreloadUrls } from '@/lib/slots/art';
 import { GoldenBuy, GoldenIntro, GoldenResult } from './GoldenShow';
@@ -153,8 +154,8 @@ function WinFigure({ value, format }: { value: number; format: (n: number) => st
 
 const BUY_BLURB: Record<string, { ru: [string, string]; en: [string, string] }> = {
   'golden-must': {
-    ru: ['Ус срывает бахрому: спины и пол шторы.', 'Четыре звезды. Старт с одной шторой.'],
-    en: ['The mustache drops the fringe: spins and a curtain floor.', 'Four stars. One curtain at the start.'],
+    ru: ['Колесо определяет число фриспинов и минимум шторы.', 'Четыре звезды. Старт с одной шторой.'],
+    en: ['The wheel reveals free spins and the curtain minimum.', 'Four stars. One curtain at the start.'],
   },
   'hex-vault': {
     ru: ['Монеты остаются. Каждая новая возвращает три респина.', 'Старт с девяти монет и более крупные номиналы.'],
@@ -222,7 +223,7 @@ function introText(game: SlotGame, bonus: BonusPlay, lang: SlotLang): { title: s
   const en = lang === 'en';
   const title = en ? (EN_FEATURE[game.id] ?? bonus.title) : bonus.title;
   const wheelBtn = en ? 'To the wheel' : 'К колесу';
-  const dealBtn = en ? 'To the curtain' : 'К шторе';
+  const dealBtn = en ? 'To the wheel' : 'К колесу';
   const spinBtn = en ? 'Spin' : 'Крутить';
   switch (bonus.kind) {
     case 'hold-win':
@@ -251,8 +252,8 @@ function introText(game: SlotGame, bonus: BonusPlay, lang: SlotLang): { title: s
         title,
         text: bonus.curtainWheel
           ? (en
-            ? 'The mustache throws the ace, the fringe falls, and one rope stays on his hat. That rope sets the spins and the curtain floor.'
-            : 'Ус бросает туза, бахрома падает, и одна верёвка остаётся на шляпе. Она задаёт спины и пол шторы.')
+            ? 'The wheel reveals free spins and the minimum curtain multiplier.'
+            : 'Колесо покажет число фриспинов и минимальный множитель шторы.')
           : (en ? `${spins} free spins. A curtain covers a reel and stays until the feature ends.` : `${spins} бесплатных спинов. Штора закрывает барабан и остаётся до конца бонуса.`),
         button: bonus.curtainWheel ? dealBtn : spinBtn,
       };
@@ -407,19 +408,30 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
     let stop = false;
     setBootDone(false);
     setBootPct(0);
-    const urls = slotPreloadUrls(game.id).filter(url => !engineGame || url === slotBackdrop(game.id) || game.symbols.some(symbol => url === slotArt(game.id, symbol.id)));
+    const golden = game.id === 'golden-must';
+    const urls = slotPreloadUrls(game.id).filter(url => {
+      if (golden) return !url.includes('/encore-');
+      return !engineGame || url === slotBackdrop(game.id) || game.symbols.some(symbol => url === slotArt(game.id, symbol.id));
+    });
     let finished = 0;
     const started = Date.now();
     void Promise.all(urls.map((url) => loadAsset(url).finally(() => {
       finished += 1;
       if (!stop) setBootPct(Math.round((finished / urls.length) * 100));
     }))).then(async () => {
-      const left = 900 - (Date.now() - started);
+      const left = (golden ? 360 : 900) - (Date.now() - started);
       if (left > 0) await new Promise((resolve) => window.setTimeout(resolve, left));
-      if (!stop) setBootDone(true);
+      if (!stop) {
+        setBootDone(true);
+        if (golden) {
+          for (const url of slotPreloadUrls(game.id)) {
+            if (url.includes('/encore-') && url !== chrome?.load) void loadAsset(url);
+          }
+        }
+      }
     });
     return () => { stop = true; };
-  }, [game.id, engineGame]);
+  }, [game.id, engineGame, chrome]);
 
   async function loadBalance() {
     const response = await fetch('/api/slots/balance', { headers: getApiHeaders(), cache: 'no-store' });
@@ -467,6 +479,11 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
   function spinWait(locked: boolean[][] | undefined, bonus: boolean, extraMs: number[]) {
     const held = Array.from({ length: game.reels }, (_, index) => isReelHeld(locked?.[index]));
     if (held.every(Boolean)) return pace().respin;
+    if (game.id === 'golden-must') {
+      const last = held.lastIndexOf(false);
+      return goldenLanding(live.current.speed, openOrder(locked,last), bonus,
+        openPriorExtra(locked, extraMs, last) + (extraMs[last] ?? 0)) + 40;
+    }
     return reelSpinMs(live.current.speed, game.reels, game.rows, bonus, extraMs, held);
   }
 
@@ -520,7 +537,7 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
     if (game.id === 'mad-dj' && phase === 'intro') playMustCurtain();
     if (game.id === 'golden-must') {
       setGoldenFeature(phase !== null && phase !== 'done');
-      if (phase === 'intro') playGoldenCue('trigger');
+      if (phase === 'curtain' || phase === 'intro') playGoldenCue('trigger');
       if (phase === 'spins') playGoldenCue('reveal');
     }
   }, [game.id, phase]);
@@ -684,7 +701,10 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
     const bombCount = head.grid.reduce((sum, reel) => sum + reel.filter((id) => id === 'bomb').length, 0);
     const wayCount = head.grid.reduce((sum, reel) => sum + reel.filter((id) => id === 'way-left' || id === 'way-right').length, 0);
     const featureHold = head.label === 'Пластинка' ? 3600 : head.label === 'Ways' ? 1700 + Math.max(0, wayCount - 1) * 980 : head.label === 'Бомба' ? bombTiming.holdMs + Math.max(0, bombCount - 1) * bombTiming.gapMs : 0;
-    await wait(Math.max(head.win > 0 || boards.length > 1 ? timing.showWin : timing.idle, featureHold));
+    const newCurtain = game.id === 'golden-must' && head.curtains?.some((mult,i) =>
+      mult != null && (!bonus || head.marks?.some(mark => mark.kind === 'sticky' && mark.reel === i)));
+    const curtainHold = newCurtain ? {slow: 970, mid: 740, fast: 460}[live.current.speed] : 0;
+    await wait(Math.max(head.win > 0 || boards.length > 1 ? timing.showWin : timing.idle, featureHold, curtainHold));
     for (let index = 1; index < boards.length; index += 1) {
       const board = boards[index];
       if (board.locked) await respinTo(board);
@@ -752,8 +772,10 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
 
   async function playBonus(next: RoundResult, bonus: BonusPlay) {
     setFeature(bonus);
-    setPhase('intro');
-    await awaitUser(1700);
+    if (game.id !== 'golden-must' || !bonus.curtainWheel) {
+      setPhase('intro');
+      await awaitUser(1700);
+    }
     if (bonus.curtainWheel) {
       setPhase('curtain');
       await awaitUser(0);
@@ -1077,6 +1099,7 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
   autoLeftRef.current = autoLeft;
   const locked = spinning || autoLeft > 0;
   const board = shown?.board ?? emptyBoard;
+  const Reel = game.id === 'golden-must' ? GoldenReel : SlotReel;
   const marks = markGrid(game, board);
   const inBonus = phase === 'spins';
   const bonusIntro = phase === 'intro';
@@ -1275,7 +1298,7 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
             <div className={styles.reelStage}>
             <div className={styles.reels}>
               {board.grid.map((reel, reelIndex) => (
-                <SlotReel
+                <Reel
                   key={`${game.id}-${reelIndex}`}
                   gameId={game.id}
                   reelIndex={reelIndex}
@@ -1521,7 +1544,7 @@ export default function SlotPlayer({ query, engineGame, onExit }: {
       )}
 
       {feature?.curtainWheel && phase === 'curtain' ? (
-        <CurtainWheel index={feature.curtainWheel.index} auto={autoLeft > 0} onDone={release} />
+        <CurtainWheel index={feature.curtainWheel.index} stars={feature.scatterCount} auto={autoLeft > 0} onDone={release} />
       ) : null}
       {showInfo && <SlotInfo game={game} bet={bet} gram={mode === 'gram'} engineCurrency={stakeOn ? stakeCurrency : undefined} onClose={() => setShowInfo(false)} />}
       {bigMultiple != null && round && game.id === 'golden-must' && (

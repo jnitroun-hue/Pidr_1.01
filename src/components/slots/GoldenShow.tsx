@@ -112,9 +112,9 @@ export function GoldenIntro({stars, onStart}: {stars: number; onStart: () => voi
           <div className={s.banner} aria-hidden="true"/>
           <div className={s.details}>
             <h3>{title}</h3>
-            <p>{en ? 'Throw the ace to reveal the number of free spins and the minimum curtain multiplier.' : 'Бросьте туза, чтобы узнать число бесплатных вращений и минимальный множитель шторы.'}</p>
+            <p>{en ? 'Wild curtains stay in place until the end of the bonus.' : 'Шторы Wild остаются на барабанах до конца бонуса.'}</p>
           </div>
-          <button type="button" onClick={onStart}>{en ? 'To the curtain' : 'К шторе'}</button>
+          <button type="button" onClick={onStart}>{en ? 'To the spins' : 'К вращениям'}</button>
         </div>
       </div>
     </div>
